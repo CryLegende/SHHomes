@@ -113,8 +113,19 @@ public abstract class Menu implements InventoryHolder {
         }
     }
 
-    protected void clickSound() {
-        plugin.playSound(viewer, plugin.getConfig().getString("settings.clickSound"));
+    /** Changer de menu : ouvrir un sous-menu, une saisie, revenir en arrière. */
+    protected void navigation() {
+        plugin.son(viewer, "navigation");
+    }
+
+    /** Ce que le joueur a demandé est fait. */
+    protected void validation() {
+        plugin.son(viewer, "validation");
+    }
+
+    /** Action refusée. */
+    protected void refus() {
+        plugin.son(viewer, "refus");
     }
 
     /**
@@ -214,19 +225,23 @@ public abstract class Menu implements InventoryHolder {
                     List<String> lore = replace(config().getStringList("items.homes.set.lore"), "%name%", home.getDisplayName(), "%id%", home.getId());
                     set(slot, homeItem(home, lore, i + 1), e -> {
                         if (e.getClick() == ClickType.LEFT) {
-                            clickSound();
                             viewer.closeInventory();
-                            plugin.teleport(viewer, home);
+                            if (!plugin.teleport(viewer, home)) {
+                                refus();
+                            }
                         } else if (e.getClick() == ClickType.RIGHT) {
-                            clickSound();
+                            navigation();
                             new Settings(plugin, viewer, home).open();
                         }
                     });
                 } else {
                     emptyOrLocked(slot, i, max, e -> {
-                        clickSound();
                         viewer.closeInventory();
-                        plugin.createHome(viewer, null);
+                        if (plugin.createHome(viewer, null)) {
+                            validation();
+                        } else {
+                            refus();
+                        }
                     });
                 }
             }
@@ -257,6 +272,7 @@ public abstract class Menu implements InventoryHolder {
             if (plugin.store().get(viewer.getUniqueId()).contains(home)) {
                 return true;
             }
+            refus();
             viewer.closeInventory();
             return false;
         }
@@ -266,19 +282,19 @@ public abstract class Menu implements InventoryHolder {
             return switch (id) {
                 case "changeName" -> e -> {
                     if (stillExists()) {
-                        clickSound();
+                        navigation();
                         plugin.startEdit(viewer, SHHomes.Edit.NAME, home);
                     }
                 };
                 case "changeID" -> e -> {
                     if (stillExists()) {
-                        clickSound();
+                        navigation();
                         plugin.startEdit(viewer, SHHomes.Edit.ID, home);
                     }
                 };
                 case "changeMaterial" -> e -> {
                     if (stillExists()) {
-                        clickSound();
+                        navigation();
                         new Materials(plugin, viewer, home).open();
                     }
                 };
@@ -286,25 +302,26 @@ public abstract class Menu implements InventoryHolder {
                     if (!stillExists()) {
                         return;
                     }
-                    clickSound();
                     Location here = viewer.getLocation();
                     if (SHHomes.onOwnIsland(viewer, here)) {
+                        validation();
                         home.setLocation(here);
                         plugin.store().save(viewer.getUniqueId());
                         plugin.send(viewer, "positionChanged", "%home%", home.getDisplayName(), "%id%", home.getId());
                     } else {
+                        refus();
                         plugin.send(viewer, "notOnIsland");
                     }
                     viewer.closeInventory();
                 };
                 case "deleteHome" -> e -> {
                     if (stillExists()) {
-                        clickSound();
+                        navigation();
                         new Delete(plugin, viewer, viewer, home, false).open();
                     }
                 };
                 case "return" -> e -> {
-                    clickSound();
+                    navigation();
                     new Homes(plugin, viewer).open();
                 };
                 default -> null;
@@ -340,7 +357,7 @@ public abstract class Menu implements InventoryHolder {
                         viewer.closeInventory();
                         return;
                     }
-                    clickSound();
+                    validation();
                     home.setMaterial(material.toUpperCase());
                     plugin.store().save(viewer.getUniqueId());
                     plugin.send(viewer, "materialChanged", "%home%", home.getDisplayName(), "%id%", home.getId());
@@ -352,7 +369,7 @@ public abstract class Menu implements InventoryHolder {
         @Override
         protected Consumer<InventoryClickEvent> button(String id) {
             return "return".equals(id) ? e -> {
-                clickSound();
+                navigation();
                 new Settings(plugin, viewer, home).open();
             } : null;
         }
@@ -396,12 +413,13 @@ public abstract class Menu implements InventoryHolder {
         protected Consumer<InventoryClickEvent> button(String id) {
             return switch (id) {
                 case "delete" -> e -> {
-                    clickSound();
                     // joueur parti pendant que le staff avait le menu ouvert : store().get() rechargerait ses homes
                     // sans jamais les décharger (comme le chemin par dialogue, on s'arrête là)
                     if (!owner.isOnline()) {
+                        refus();
                         plugin.send(viewer, "admin.unknownPlayer");
                     } else if (plugin.store().get(owner.getUniqueId()).remove(home)) {
+                        validation();
                         plugin.store().save(owner.getUniqueId());
                         if (admin) {
                             plugin.send(viewer, "admin.delete", "%home%", home.getDisplayName(), "%joueur%", owner.getName(), "%id%", home.getId());
@@ -412,7 +430,7 @@ public abstract class Menu implements InventoryHolder {
                     viewer.closeInventory();
                 };
                 case "save" -> e -> {
-                    clickSound();
+                    navigation();
                     if (admin) {
                         new Admin(plugin, viewer, owner).open();
                     } else {
@@ -480,20 +498,21 @@ public abstract class Menu implements InventoryHolder {
                     "%name%", home.getDisplayName(), "%id%", home.getId(), "%time%", time);
                 set(slot, homeItem(home, lore, i + 1), e -> {
                     if (e.getClick() == ClickType.LEFT) {
-                        clickSound();
                         viewer.closeInventory();
                         Location location = home.getLocation();
                         if (!viewer.hasPermission("shhomes.admin.tp")) {
+                            refus();
                             plugin.send(viewer, "noPerm");
                         } else if (location != null) {
                             plugin.teleportTo(viewer, location);
                             plugin.send(viewer, "admin.teleport", "%home%", home.getDisplayName(), "%id%", home.getId(), "%joueur%", target.getName());
                         }
                     } else if (e.getClick() == ClickType.RIGHT) {
-                        clickSound();
                         if (viewer.hasPermission("shhomes.admin.delete")) {
+                            navigation();
                             new Delete(plugin, viewer, target, home, true).open();
                         } else {
+                            refus();
                             plugin.send(viewer, "noPerm");
                             viewer.closeInventory();
                         }

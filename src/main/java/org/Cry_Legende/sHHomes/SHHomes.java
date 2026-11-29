@@ -15,9 +15,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
-import org.bukkit.Registry;
-import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
@@ -44,7 +41,6 @@ import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -376,15 +372,18 @@ public final class SHHomes extends JavaPlugin implements Listener {
 
     // ---- Actions partagées par les commandes et les menus ----
 
-    public void teleport(Player player, Home home) {
+    /**
+     * @return false si le joueur n'a pas été téléporté (message envoyé), true si la téléportation est lancée
+     */
+    public boolean teleport(Player player, Home home) {
         if (!ensureReady(player, player.getUniqueId())) {
-            return;
+            return false;
         }
         Location location = home.getLocation();
         if (location == null) {
             // monde non chargé (SuperiorSkyblock2 absent ou en échec) : on ne peut pas juger, le home est gardé
             send(player, "notValidHome");
-            return;
+            return false;
         }
         IslandCheck check = checkIsland(player.getUniqueId(), home.getWorld(), home.getX(), home.getZ());
         if (check == IslandCheck.UNKNOWN && network != null) {
@@ -392,7 +391,7 @@ public final class SHHomes extends JavaPlugin implements Listener {
             // Pour un home sur une île hébergée par un autre serveur, SHSkyBridge (garde des îles étrangères) annule
             // la téléportation ci-dessous et envoie le joueur sur le serveur de l'île, au point du home.
             send(player, "islandUnknown");
-            return;
+            return false;
         }
         if (check != IslandCheck.INSIDE) {
             store.get(player.getUniqueId()).remove(home);
@@ -400,23 +399,24 @@ public final class SHHomes extends JavaPlugin implements Listener {
             getLogger().info("Home " + home.getId() + " de " + player.getName() + " supprimé (hors de son île) : "
                 + home.getWorld() + " " + (int) home.getX() + " " + (int) home.getY() + " " + (int) home.getZ());
             send(player, "notValidHome");
-            return;
+            return false;
         }
         long wait = home.getLastUse() + cooldown(player) * 1000L - System.currentTimeMillis();
         if (home.getLastUse() != 0L && wait > 0) {
             send(player, "needToWait", "%time%", String.valueOf(wait / 1000L));
-            return;
+            return false;
         }
         home.setLastUse(System.currentTimeMillis());
         store.save(player.getUniqueId());
         teleportTo(player, location);
         send(player, "teleportComplete", "%home%", home.getDisplayName(), "%id%", home.getId());
+        return true;
     }
 
     public void teleportTo(Player player, Location location) {
         player.teleportAsync(location).thenAccept(ok -> {
             if (ok) {
-                playSound(player, getConfig().getString("settings.teleportSound"));
+                son(player, "teleportation");
             }
         });
     }
@@ -424,14 +424,14 @@ public final class SHHomes extends JavaPlugin implements Listener {
     /**
      * Crée un home à la position du joueur ; id null = premier "homeN" libre.
      */
-    public void createHome(Player player, String id) {
+    public boolean createHome(Player player, String id) {
         if (!ensureReady(player, player.getUniqueId())) {
-            return;
+            return false;
         }
         List<Home> homes = store.get(player.getUniqueId());
         if (homes.size() >= maxHomes(player)) {
             send(player, "reachedMaxHomes");
-            return;
+            return false;
         }
         boolean chosen = id != null;
         if (!chosen) {
@@ -442,11 +442,11 @@ public final class SHHomes extends JavaPlugin implements Listener {
             id = "home" + i;
         } else if (store.find(player.getUniqueId(), id) != null) {
             send(player, "alreadyID");
-            return;
+            return false;
         }
         if (!onOwnIsland(player, player.getLocation())) {
             send(player, "notOnIsland");
-            return;
+            return false;
         }
         String pattern = getConfig().getString("menus.home.items.homes.set.name", "&6Home &e#%id%");
         String bed = BEDS[ThreadLocalRandom.current().nextInt(BEDS.length)].name();
@@ -457,6 +457,7 @@ public final class SHHomes extends JavaPlugin implements Listener {
         } else {
             send(player, "homeCreated", "%home%", pattern, "%id%", id);
         }
+        return true;
     }
 
     public void startEdit(Player player, Edit type, Home home) {
@@ -557,10 +558,12 @@ public final class SHHomes extends JavaPlugin implements Listener {
             error = "caracteres";
         }
         if (error != null) {
+            son(player, "refus");
             editDialog(player, type, home, text, dialogText("erreurs." + (type == Edit.NAME ? "nom-" : "id-") + error, "%max%", String.valueOf(max)));
             return;
         }
         if (commit(player, type, home, message) == Commit.ID_TAKEN) {
+            son(player, "refus");
             editDialog(player, type, home, text, dialogText("erreurs.id-utilise"));
         }
     }
@@ -588,6 +591,7 @@ public final class SHHomes extends JavaPlugin implements Listener {
         Player owner = Bukkit.getPlayer(ownerId);
         if (!confirmed) {
             // même retour que le bouton « Ne pas supprimer le Home » du menu
+            son(viewer, "navigation");
             if (admin && owner != null) {
                 new Menu.Admin(this, viewer, owner).open();
             } else if (!admin) {
@@ -596,16 +600,18 @@ public final class SHHomes extends JavaPlugin implements Listener {
             return;
         }
         if (owner == null) {
+            son(viewer, "refus");
             send(viewer, "admin.unknownPlayer");
             return;
         }
         // mêmes droits que pour ouvrir le menu : soi-même, ou le staff
         if (admin ? !viewer.hasPermission("shhomes.admin.delete") : !viewer.getUniqueId().equals(ownerId)) {
+            son(viewer, "refus");
             send(viewer, "noPerm");
             return;
         }
-        playSound(viewer, getConfig().getString("settings.clickSound"));
         if (store.get(ownerId).remove(home)) {
+            son(viewer, "validation");
             store.save(ownerId);
             if (admin) {
                 send(viewer, "admin.delete", "%home%", home.getDisplayName(), "%joueur%", owner.getName(), "%id%", home.getId());
@@ -613,6 +619,7 @@ public final class SHHomes extends JavaPlugin implements Listener {
                 send(viewer, "homeDeleted", "%home%", home.getDisplayName(), "%id%", home.getId());
             }
         } else {
+            son(viewer, "refus");
             send(viewer, "unknownHome");
         }
     }
@@ -635,33 +642,11 @@ public final class SHHomes extends JavaPlugin implements Listener {
         target.sendMessage(color(message));
     }
 
-    public void playSound(Player player, String name) {
-        if (name == null) {
-            return;
-        }
-        Sound sound = sound(name);
-        if (sound == null) {
-            getLogger().warning("Son inconnu dans la config : " + name);
-            return;
-        }
-        player.playSound(player.getLocation(), sound, 1.0f, 1.0f);
-    }
-
     /**
-     * Son lu en config : ancien nom (ENTITY_PLAYER_LEVELUP) ou clé (minecraft:entity.player.levelup).
+     * Joue au joueur un son de la charte (section « sons » de config.yml).
      */
-    static Sound sound(String raw) {
-        if (raw == null || raw.isBlank()) return null;
-        String s = raw.trim();
-        if (s.indexOf(':') >= 0 || s.indexOf('.') >= 0) {
-            NamespacedKey key = NamespacedKey.fromString(s.toLowerCase(Locale.ROOT));
-            return key == null ? null : Registry.SOUND_EVENT.get(key);
-        }
-        try {
-            return (Sound) Sound.class.getField(s.toUpperCase(Locale.ROOT)).get(null);
-        } catch (ReflectiveOperationException | ClassCastException e) {
-            return null;
-        }
+    public void son(Player player, String cle) {
+        Sons.joue(player, getConfig(), cle);
     }
 
     // ---- Événements ----
@@ -703,6 +688,7 @@ public final class SHHomes extends JavaPlugin implements Listener {
             return;
         }
         if (commit(player, edit.type(), home, message) == Commit.ID_TAKEN) {
+            son(player, "refus");
             send(player, "alreadyID");
         }
     }
@@ -718,9 +704,11 @@ public final class SHHomes extends JavaPlugin implements Listener {
                 return Commit.ID_TAKEN;
             }
             home.setId(id);
+            son(player, "validation");
             send(player, "IDChanged", "%home%", home.getDisplayName());
         } else {
             home.setDisplayName(message);
+            son(player, "validation");
             send(player, "nameChanged", "%home%", message, "%id%", home.getId());
         }
         store.save(player.getUniqueId());

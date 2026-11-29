@@ -37,9 +37,30 @@
 aveugler-pendant-dialogues: true
 
 settings:
-  teleportSound: "ENTITY_ENDERMAN_TELEPORT"
-  clickSound: "UI_BUTTON_CLICK"
   cancelWord: "annuler"
+
+# Sons du plugin. Chaque son : son (nom Bukkit ou clé du jeu), volume, pitch. Vide ou « none » = pas de son.
+sons:
+  # Changer de menu : ouvrir un sous-menu ou une saisie, revenir en arrière.
+  navigation:
+    son: "ITEM_BOOK_PAGE_TURN"
+    volume: 0.8
+    pitch: 1.0
+  # Ce que le joueur a demandé est fait : home créé, renommé, déplacé, supprimé.
+  validation:
+    son: "ENTITY_EXPERIENCE_ORB_PICKUP"
+    volume: 0.35
+    pitch: 1.2
+  # Action refusée : plus de place, hors de son île, ID déjà pris, saisie invalide, pas la permission.
+  refus:
+    son: "ENTITY_VILLAGER_NO"
+    volume: 0.6
+    pitch: 1.0
+  # Le joueur vient d'être téléporté à un home.
+  teleportation:
+    son: "ENTITY_ENDERMAN_TELEPORT"
+    volume: 0.3
+    pitch: 1.0
 
 # Saisies par dialogue natif Minecraft (clients 1.21.6 et plus) : nom d'un home, ID d'un home, confirmation de suppression.
 # Les clients plus anciens, ou actif: false, gardent la saisie dans le chat (mot « annuler ») et le menu de confirmation.
