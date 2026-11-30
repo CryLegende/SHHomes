@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * /home [id | view <joueur>], /sethome [id], /delhome <id> : mêmes usages qu'EasyHome.
+ * /home [id | view <joueur>], /sethome [id], /delhome <id>.
  */
 final class Commands implements TabExecutor {
 

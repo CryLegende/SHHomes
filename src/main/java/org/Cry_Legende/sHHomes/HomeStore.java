@@ -23,8 +23,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
 /**
- * Homes des joueurs : un fichier JSON par joueur (data/&lt;uuid&gt;.json), format d'EasyHome.
- * Chaque modification est écrite aussitôt (EasyHome n'écrivait qu'à la déconnexion).
+ * Homes des joueurs : un fichier JSON par joueur (data/&lt;uuid&gt;.json).
+ * Chaque modification est écrite aussitôt.
  * Avec SHNetwork (mode réseau), les homes passent par la base partagée et les fichiers ne servent plus.
  */
 public final class HomeStore {

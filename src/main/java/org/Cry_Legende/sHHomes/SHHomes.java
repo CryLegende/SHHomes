@@ -36,8 +36,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -86,7 +84,6 @@ public final class SHHomes extends JavaPlugin implements Listener {
 
     @Override
     public void onEnable() {
-        migrateFromEasyHome();
         saveDefaultConfig();
         saveMessagesIfAbsent();
         try {
@@ -268,31 +265,6 @@ public final class SHHomes extends JavaPlugin implements Listener {
         return false;
     }
 
-    // Premier démarrage : reprend la config et les homes d'EasyHome (les originaux restent en place)
-    private void migrateFromEasyHome() {
-        File old = new File(getDataFolder().getParentFile(), "EasyHome");
-        File config = new File(getDataFolder(), "config.yml");
-        File data = new File(getDataFolder(), "data");
-        try {
-            getDataFolder().mkdirs();
-            File oldConfig = new File(old, "config.yml");
-            if (!config.exists() && oldConfig.exists()) {
-                Files.copy(oldConfig.toPath(), config.toPath());
-                getLogger().info("Configuration reprise d'EasyHome.");
-            }
-            File[] oldFiles = new File(old, "data").listFiles((d, n) -> n.endsWith(".json"));
-            if (!data.exists() && oldFiles != null) {
-                data.mkdirs();
-                for (File f : oldFiles) {
-                    Files.copy(f.toPath(), new File(data, f.getName()).toPath(), StandardCopyOption.COPY_ATTRIBUTES);
-                }
-                getLogger().info(oldFiles.length + " fichiers de homes repris d'EasyHome.");
-            }
-        } catch (IOException e) {
-            getLogger().log(Level.SEVERE, "Reprise des données d'EasyHome impossible", e);
-        }
-    }
-
     public HomeStore store() {
         return store;
     }
@@ -333,7 +305,7 @@ public final class SHHomes extends JavaPlugin implements Listener {
     }
 
     /**
-     * Même règle qu'EasyHome : monde normal de l'île, à moins de getIslandSize() du centre.
+     * Monde normal de l'île, à moins de getIslandSize() du centre.
      */
     public static boolean onOwnIsland(UUID player, String world, double x, double z) {
         return checkIsland(player, world, x, z) == IslandCheck.INSIDE;

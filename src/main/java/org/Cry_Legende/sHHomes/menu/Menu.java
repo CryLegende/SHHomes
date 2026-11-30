@@ -22,7 +22,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * Menus des homes, décrits dans la section "menus" de la config (mêmes clés qu'EasyHome).
+ * Menus des homes, décrits dans la section "menus" de la config.
  * Chaque case cliquable garde son action : plus de comparaison de nom/matériau au clic.
  */
 public abstract class Menu implements InventoryHolder {

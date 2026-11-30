@@ -3,9 +3,9 @@ version: '${project.version}'
 main: org.Cry_Legende.sHHomes.SHHomes
 api-version: '1.21'
 author: Cry_Legende
-description: Homes sur l'île du joueur (remplace EasyHome, reprend ses données)
+description: Homes sur l'île du joueur, avec un menu, des limites par groupe et des saisies par dialogue natif.
 depend: [ SuperiorSkyblock2 ]
-# SHNetwork est facultatif : sans lui, les homes restent dans les fichiers de ce serveur comme avant.
+# SHNetwork est facultatif : sans lui, les homes restent dans les fichiers de ce serveur.
 softdepend: [ ViaVersion, SHNetwork ]
 # Chargées par Paper dans le classloader du plugin : le serveur n'embarque que les pilotes MySQL et SQLite.
 # Seul le mode réseau (homes en MariaDB) s'en sert.

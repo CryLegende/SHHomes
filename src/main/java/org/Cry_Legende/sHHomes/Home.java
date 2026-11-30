@@ -5,7 +5,7 @@ import org.bukkit.Location;
 import org.bukkit.World;
 
 /**
- * Un home, sérialisé tel quel par Gson : mêmes champs et même ordre que les fichiers d'EasyHome.
+ * Un home, sérialisé tel quel par Gson : les champs et leur ordre fixent le format JSON des fichiers de homes.
  */
 public final class Home {
 

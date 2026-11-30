@@ -1,7 +1,7 @@
 # ======================================================================== #
 # SHHomes
 #
-# Plugin : homes sur l'île du joueur (remplace EasyHome, reprend ses données). Un home doit se trouver sur l'île
+# Plugin : homes sur l'île du joueur. Un home doit se trouver sur l'île
 # de son propriétaire. Avec SHNetwork, les homes sont rangés dans une base partagée et suivent le joueur d'un
 # serveur à l'autre (voir la section 'reseau' en bas du fichier).
 #
