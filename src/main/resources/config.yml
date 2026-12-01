@@ -38,6 +38,21 @@ aveugler-pendant-dialogues: true
 
 settings:
   cancelWord: "annuler"
+  # Objets parmi lesquels l'icône d'un nouveau home est tirée au hasard (le joueur la change ensuite dans le menu).
+  newHomeMaterials:
+    - "RED_BED"
+    - "ORANGE_BED"
+    - "YELLOW_BED"
+    - "LIME_BED"
+    - "GREEN_BED"
+    - "CYAN_BED"
+    - "LIGHT_BLUE_BED"
+    - "BLUE_BED"
+    - "PURPLE_BED"
+    - "MAGENTA_BED"
+    - "PINK_BED"
+    - "BROWN_BED"
+    - "BLACK_BED"
 
 # Sons du plugin. Chaque son : son (nom Bukkit ou clé du jeu), volume, pitch. Vide ou « none » = pas de son.
 sons:
@@ -145,6 +160,7 @@ menus:
             - "&cemplacement de Home &7."
         empty:
           name: "&eHome disponible"
+          material: "WHITE_BED"
           lore:
             - ""
             - "&7Cet emplacement de Home est &evide&7."
@@ -185,6 +201,7 @@ menus:
             - "&cemplacement de Home&7."
         empty:
           name: "&eHome disponible"
+          material: "WHITE_BED"
           lore:
             - ""
             - "&7Cet emplacement de Home est &evide&7."

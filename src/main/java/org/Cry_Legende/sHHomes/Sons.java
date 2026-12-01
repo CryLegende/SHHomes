@@ -1,12 +1,9 @@
 package org.Cry_Legende.sHHomes;
 
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.Bukkit;
-import org.bukkit.NamespacedKey;
-import org.bukkit.Registry;
 import org.bukkit.Sound;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
@@ -63,17 +60,7 @@ final class Sons {
         if (connu != null) {
             return connu;
         }
-        Sound son = null;
-        if (brut.indexOf(':') >= 0 || brut.indexOf('.') >= 0) {
-            NamespacedKey cle = NamespacedKey.fromString(brut.toLowerCase(Locale.ROOT));
-            son = cle == null ? null : Registry.SOUND_EVENT.get(cle);
-        } else {
-            try {
-                son = (Sound) Sound.class.getField(brut.toUpperCase(Locale.ROOT)).get(null);
-            } catch (ReflectiveOperationException | ClassCastException e) {
-                son = null;
-            }
-        }
+        Sound son = NomsJeu.son(brut, null, null);
         if (son != null) {
             CONNUS.put(brut, son);
         }

@@ -4,6 +4,8 @@
 # %file% et %error% : fichier illisible au rechargement ; %nombre%, %monde%, %x%, %y%, %z%, %dernier% : ligne de list.
 
 noPerm: "&7&l« &c&lSH &8&l» &7Vous n'avez pas la permission de faire ça."
+# /home, /sethome ou /delhome tapée depuis la console.
+playerOnly: "Commande réservée aux joueurs."
 unknownCommand: "&7&l« &c&lSH &8&l» &7Vous ne pouvez pas faire ça ici."
 needToWait: "&7&l« &c&lSH &8&l» &7Vous devez attendre encore &c%time% secondes &7pour utiliser ce Home."
 teleportComplete: "&7&l« &a&lSH &8&l» &7Téléportation au Home: %home%&7."
@@ -45,4 +47,7 @@ admin:
   listError: "&7&l« &c&lSH &8&l» &7Les homes de &c%joueur% &7n'ont pas pu être lus (voir la console)."
   listHeader: "&7&l« &e&lSH &8&l» &7Homes de &e%joueur% &7(&e%nombre%&7) :"
   listLine: "&8• &e%id% &7%home% &8» &f%monde% %x% %y% %z% &8| &7dernier usage : &f%dernier%"
+  # %dernier% de listLine pour un home jamais utilisé, et %time% du menu staff des homes dans ce cas.
+  listNeverUsed: "-"
+  neverUsed: "✖"
 

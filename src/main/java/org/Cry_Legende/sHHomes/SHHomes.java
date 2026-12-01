@@ -197,16 +197,18 @@ public final class SHHomes extends JavaPlugin implements Listener {
         }
     }
 
+    /**
+     * Lit un fichier du dossier du plugin, complété des options nouvelles du jar (écrites dans le fichier), avec les
+     * valeurs du jar par défaut. Les groupes de config.yml sont ceux du serveur : ceux du jar n'y sont jamais ajoutés.
+     */
     private YamlConfiguration readYaml(String name) throws ConfigException {
-        YamlConfiguration yaml = new YamlConfiguration();
         try {
-            yaml.load(new File(getDataFolder(), name));
+            return FichierConfig.charger(this, name, "config.yml".equals(name) ? new String[]{"groups"} : new String[0]);
         } catch (IOException | InvalidConfigurationException e) {
-            String reason = e.getMessage() == null ? e.toString() : e.getMessage().lines().findFirst().orElse("");
+            Throwable cause = e instanceof InvalidConfigurationException && e.getCause() != null ? e.getCause() : e;
+            String reason = cause.getMessage() == null ? cause.toString() : cause.getMessage().lines().findFirst().orElse("");
             throw new ConfigException(name, reason);
         }
-        yaml.setDefaults(bundled(name));
-        return yaml;
     }
 
     private YamlConfiguration bundled(String name) {
@@ -421,7 +423,8 @@ public final class SHHomes extends JavaPlugin implements Listener {
             return false;
         }
         String pattern = getConfig().getString("menus.home.items.homes.set.name", "&6Home &e#%id%");
-        String bed = BEDS[ThreadLocalRandom.current().nextInt(BEDS.length)].name();
+        List<Material> icons = newHomeMaterials();
+        String bed = icons.get(ThreadLocalRandom.current().nextInt(icons.size())).name();
         homes.add(new Home(player.getLocation(), pattern.replace("%id%", id), id, bed));
         store.save(player.getUniqueId());
         if (chosen) {
@@ -601,6 +604,24 @@ public final class SHHomes extends JavaPlugin implements Listener {
     @SuppressWarnings("deprecation")
     public static String color(String text) {
         return text == null ? "" : ChatColor.translateAlternateColorCodes('&', text);
+    }
+
+    /** Objets parmi lesquels l'icône d'un nouveau home est tirée (settings.newHomeMaterials), les lits par défaut. */
+    private List<Material> newHomeMaterials() {
+        List<Material> out = new ArrayList<>();
+        for (String name : getConfig().getStringList("settings.newHomeMaterials")) {
+            Material m = NomsJeu.materiau(name, getLogger(), "config.yml, settings.newHomeMaterials");
+            if (m != null && m.isItem() && !m.isAir()) {
+                out.add(m);
+            }
+        }
+        return out.isEmpty() ? List.of(BEDS) : out;
+    }
+
+    /** Texte de messages.yml (celui du jar s'il manque), sans couleurs ni remplacement ; {@code def} s'il n'existe nulle part. */
+    public String text(String path, String def) {
+        String t = messages.getString(path);
+        return t != null ? t : def;
     }
 
     public void send(CommandSender target, String path, String... replacements) {

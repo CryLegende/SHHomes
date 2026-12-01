@@ -192,7 +192,7 @@ public abstract class Menu implements InventoryHolder {
      */
     protected void emptyOrLocked(int slot, int index, int max, Consumer<InventoryClickEvent> onEmpty) {
         if (index < max) {
-            set(slot, item("WHITE_BED", config().getString("items.homes.empty.name"),
+            set(slot, item(config().getString("items.homes.empty.material", "WHITE_BED"), config().getString("items.homes.empty.name"),
                 config().getStringList("items.homes.empty.lore"), index + 1), onEmpty);
         } else {
             set(slot, item(config().getString("items.homes.locked.material", "BARRIER"), config().getString("items.homes.locked.name"),
@@ -493,7 +493,8 @@ public abstract class Menu implements InventoryHolder {
                     continue;
                 }
                 Home home = homes.get(i);
-                String time = home.getLastUse() == 0L ? "✖" : String.valueOf((System.currentTimeMillis() - home.getLastUse()) / 60000L);
+                String time = home.getLastUse() == 0L ? plugin.text("admin.neverUsed", "✖")
+                    : String.valueOf((System.currentTimeMillis() - home.getLastUse()) / 60000L);
                 List<String> lore = replace(config().getStringList("items.homes.set.lore"),
                     "%name%", home.getDisplayName(), "%id%", home.getId(), "%time%", time);
                 set(slot, homeItem(home, lore, i + 1), e -> {

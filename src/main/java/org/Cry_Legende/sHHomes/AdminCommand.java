@@ -187,7 +187,7 @@ final class AdminCommand implements TabExecutor {
             plugin.send(sender, "admin.listHeader", "%joueur%", name, "%nombre%", String.valueOf(homes.size()));
             SimpleDateFormat format = new SimpleDateFormat("dd/MM/yyyy HH:mm");
             for (Home home : homes) {
-                String last = home.getLastUse() == 0L ? "-" : format.format(new Date(home.getLastUse()));
+                String last = home.getLastUse() == 0L ? plugin.text("admin.listNeverUsed", "-") : format.format(new Date(home.getLastUse()));
                 plugin.send(sender, "admin.listLine", "%id%", home.getId(), "%home%", home.getDisplayName(),
                     "%monde%", String.valueOf(home.getWorld()), "%x%", String.valueOf((int) home.getX()),
                     "%y%", String.valueOf((int) home.getY()), "%z%", String.valueOf((int) home.getZ()), "%dernier%", last);
