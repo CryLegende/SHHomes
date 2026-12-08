@@ -118,7 +118,7 @@ public final class SHHomes extends JavaPlugin implements Listener {
             blindness.shutdown();
         }
         Bukkit.getOnlinePlayers().forEach(p -> {
-            if (p.getOpenInventory().getTopInventory().getHolder() instanceof Menu) {
+            if (p.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu) {
                 p.closeInventory();
             }
         });
@@ -710,7 +710,7 @@ public final class SHHomes extends JavaPlugin implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onClick(InventoryClickEvent event) {
-        if (event.getView().getTopInventory().getHolder() instanceof Menu menu) {
+        if (event.getView().getTopInventory().getHolder(false) instanceof Menu menu) {
             event.setCancelled(true);
             if (event.getClickedInventory() == event.getView().getTopInventory() && event.getWhoClicked() instanceof Player) {
                 menu.click(event);
@@ -720,7 +720,7 @@ public final class SHHomes extends JavaPlugin implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onDrag(InventoryDragEvent event) {
-        if (event.getView().getTopInventory().getHolder() instanceof Menu) {
+        if (event.getView().getTopInventory().getHolder(false) instanceof Menu) {
             event.setCancelled(true);
         }
     }
