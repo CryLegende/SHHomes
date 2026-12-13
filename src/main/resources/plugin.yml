@@ -23,7 +23,7 @@ commands:
     usage: /<command> <id>
   shhomes:
     description: Administration des homes
-    usage: /<command> <reload|import|list>
+    usage: /<command> <reload|list>
 
 permissions:
   shhomes.*:
@@ -60,7 +60,6 @@ permissions:
       shhomes.admin.view: true
       shhomes.admin.tp: true
       shhomes.admin.delete: true
-      shhomes.admin.import: true
       shhomes.admin.reload: true
       shhomes.admin.list: true
   shhomes.admin.view:

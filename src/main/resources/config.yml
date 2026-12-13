@@ -9,7 +9,7 @@
 #   /home view <joueur>      Menu des homes d'un joueur connecté (staff).
 #   /sethome [id]            Place un home à votre position.
 #   /delhome <id>            Supprime un home.
-#   /shhomes reload          Recharge config.yml et messages.yml Un fichier invalide
+#   /shhomes reload          Recharge config.yml et messages.yml. Un fichier invalide
 #                            annule le rechargement. Les homes ne sont jamais touchés.
 #   /shhomes list <joueur>   Liste les homes d'un joueur, connecté ou non (pseudo exact).
 #
