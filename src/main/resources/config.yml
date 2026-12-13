@@ -2,17 +2,15 @@
 # SHHomes
 #
 # Plugin : homes sur l'île du joueur. Un home doit se trouver sur l'île
-# de son propriétaire. Avec SHNetwork, les homes sont rangés dans une base partagée et suivent le joueur d'un
-# serveur à l'autre (voir la section 'reseau' en bas du fichier).
+# de son propriétaire.
 #
 # Commandes :
 #   /home [id]               Menu des homes, ou téléportation au home <id> (alias : /homes).
 #   /home view <joueur>      Menu des homes d'un joueur connecté (staff).
 #   /sethome [id]            Place un home à votre position.
 #   /delhome <id>            Supprime un home.
-#   /shhomes reload          Recharge config.yml et messages.yml (le bloc reseau demande un redémarrage). Un fichier
-#                            invalide annule le rechargement. Les homes ne sont jamais touchés.
-#   /shhomes import          Mode réseau : reprend en base les fichiers data/<uuid>.json de ce serveur (une fois).
+#   /shhomes reload          Recharge config.yml et messages.yml Un fichier invalide
+#                            annule le rechargement. Les homes ne sont jamais touchés.
 #   /shhomes list <joueur>   Liste les homes d'un joueur, connecté ou non (pseudo exact).
 #
 # Permissions :
@@ -23,7 +21,6 @@
 #   shhomes.admin.view       /home view <joueur>.
 #   shhomes.admin.tp         Se téléporter au home d'un joueur depuis son menu.
 #   shhomes.admin.delete     Supprimer le home d'un joueur depuis son menu.
-#   shhomes.admin.import     /shhomes import.
 #   shhomes.admin.reload     /shhomes reload.
 #   shhomes.admin.list       /shhomes list <joueur>.
 #
@@ -348,21 +345,3 @@ menus:
         lore:
           - ""
           - "&7&o(( &a&oCliquez &7&opour annuler la suppression &7&o))"
-
-
-# Mode réseau. Actif seulement si SHNetwork est installé et 'actif' vaut true : les homes sont alors lus et écrits
-# dans la base partagée (table shhomes_homes, une ligne par home) au lieu des fichiers data/<uuid>.json, chargés à
-# l'arrivée du joueur une fois sa sauvegarde terminée sur l'autre serveur. Sans SHNetwork, rien de ceci n'est utilisé.
-# Demande un redémarrage. Les fichiers existants sont repris avec /shhomes import.
-reseau:
-  actif: true
-  # Durée maximale, en secondes, pendant laquelle on attend que l'autre serveur ait fini de sauvegarder
-  # le joueur avant de lire ses homes
-  attente-max-secondes: 10
-  base-de-donnees:
-    url: "jdbc:mariadb://127.0.0.1:3306/minecraft"
-    utilisateur: shhomes
-    mot-de-passe: CHANGE_ME
-    # Délai maximal de connexion et de réponse de la base, en millisecondes. Une base qui ne répond pas
-    # laisse le joueur sans accès à ses homes (message de chargement), la lecture est réessayée toutes les 10 secondes.
-    delai-ms: 3000

@@ -7,10 +7,6 @@ import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.Cry_Legende.sHHomes.menu.Menu;
-import org.Cry_Legende.sHHomes.network.HomeDatabase;
-import org.Cry_Legende.sHHomes.network.NetworkHomes;
-import org.Cry_Legende.sHHomes.network.NetworkLink;
-import org.Cry_Legende.sHHomes.network.ShNetworkLink;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
@@ -36,14 +32,12 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.logging.Level;
 
 public final class SHHomes extends JavaPlugin implements Listener {
 
@@ -74,8 +68,6 @@ public final class SHHomes extends JavaPlugin implements Listener {
     // config.yml et messages.yml tels que lus par le dernier chargement réussi
     private FileConfiguration settings;
     private FileConfiguration messages;
-    // Non nul seulement avec SHNetwork : les homes sont dans la base partagée
-    private NetworkHomes network;
     private final Map<UUID, PendingEdit> pending = new ConcurrentHashMap<>();
     // null sur un serveur sans dialogues (avant 1.21.6) : tout passe alors par le chat
     private Dialogs dialogs;
@@ -94,7 +86,6 @@ public final class SHHomes extends JavaPlugin implements Listener {
             messages = bundled("messages.yml");
         }
         store = new HomeStore(this, new File(getDataFolder(), "data"));
-        enableNetwork();
         Bukkit.getOnlinePlayers().forEach(p -> store.join(p.getUniqueId()));
 
         Commands commands = new Commands(this);
@@ -124,40 +115,6 @@ public final class SHHomes extends JavaPlugin implements Listener {
         });
         if (store != null) {
             store.shutdown();
-        }
-    }
-
-    /**
-     * Passe en mode réseau si SHNetwork est installé et 'reseau.actif' est vrai. Les classes qui touchent à SHNetwork
-     * ne sont chargées qu'ici : sans lui, le plugin se comporte exactement comme avant.
-     */
-    private void enableNetwork() {
-        if (!getConfig().getBoolean("reseau.actif", true)) {
-            return;
-        }
-        if (!Bukkit.getPluginManager().isPluginEnabled("SHNetwork")) {
-            return;
-        }
-        HomeDatabase db = null;
-        try {
-            NetworkLink link = ShNetworkLink.open();
-            db = new HomeDatabase(
-                getConfig().getString("reseau.base-de-donnees.url"),
-                getConfig().getString("reseau.base-de-donnees.utilisateur"),
-                getConfig().getString("reseau.base-de-donnees.mot-de-passe"),
-                Math.max(250, getConfig().getInt("reseau.base-de-donnees.delai-ms", 3000)));
-            db.createTable();
-            Duration wait = Duration.ofSeconds(Math.max(1, getConfig().getInt("reseau.attente-max-secondes", 10)));
-            NetworkHomes net = new NetworkHomes(this, db, link, wait);
-            net.start();
-            network = net;
-            store.setNetwork(net);
-            getLogger().info("SHNetwork détecté : les homes sont partagés entre les serveurs (base partagée).");
-        } catch (Exception | LinkageError e) {
-            if (db != null) {
-                db.close();
-            }
-            getLogger().log(Level.SEVERE, "SHNetwork présent mais inutilisable, homes locaux à ce serveur : " + e);
         }
     }
 
@@ -250,23 +207,6 @@ public final class SHHomes extends JavaPlugin implements Listener {
         }
     }
 
-    /** Mode réseau actif, ou null sur un serveur seul. */
-    public NetworkHomes network() {
-        return network;
-    }
-
-    /**
-     * Vrai si les homes du joueur sont disponibles. En mode réseau, le temps de leur lecture en base, il reçoit le
-     * message « loading » : il ne voit jamais une liste vide qui n'est pas la sienne.
-     */
-    public boolean ensureReady(Player viewer, UUID owner) {
-        if (store.isReady(owner)) {
-            return true;
-        }
-        send(viewer, "loading");
-        return false;
-    }
-
     public HomeStore store() {
         return store;
     }
@@ -350,9 +290,6 @@ public final class SHHomes extends JavaPlugin implements Listener {
      * @return false si le joueur n'a pas été téléporté (message envoyé), true si la téléportation est lancée
      */
     public boolean teleport(Player player, Home home) {
-        if (!ensureReady(player, player.getUniqueId())) {
-            return false;
-        }
         Location location = home.getLocation();
         if (location == null) {
             // monde non chargé (SuperiorSkyblock2 absent ou en échec) : on ne peut pas juger, le home est gardé
@@ -360,13 +297,6 @@ public final class SHHomes extends JavaPlugin implements Listener {
             return false;
         }
         IslandCheck check = checkIsland(player.getUniqueId(), home.getWorld(), home.getX(), home.getZ());
-        if (check == IslandCheck.UNKNOWN && network != null) {
-            // En réseau, une île que ce serveur ne connaît pas (encore) n'est pas une île perdue : le home est gardé.
-            // Pour un home sur une île hébergée par un autre serveur, SHSkyBridge (garde des îles étrangères) annule
-            // la téléportation ci-dessous et envoie le joueur sur le serveur de l'île, au point du home.
-            send(player, "islandUnknown");
-            return false;
-        }
         if (check != IslandCheck.INSIDE) {
             store.get(player.getUniqueId()).remove(home);
             store.save(player.getUniqueId());
@@ -399,9 +329,6 @@ public final class SHHomes extends JavaPlugin implements Listener {
      * Crée un home à la position du joueur ; id null = premier "homeN" libre.
      */
     public boolean createHome(Player player, String id) {
-        if (!ensureReady(player, player.getUniqueId())) {
-            return false;
-        }
         List<Home> homes = store.get(player.getUniqueId());
         if (homes.size() >= maxHomes(player)) {
             send(player, "reachedMaxHomes");
@@ -726,9 +653,6 @@ public final class SHHomes extends JavaPlugin implements Listener {
     }
 
     public void openHomes(Player player) {
-        if (!ensureReady(player, player.getUniqueId())) {
-            return;
-        }
         new Menu.Homes(this, player).open();
     }
 }

@@ -5,13 +5,7 @@ api-version: '1.21'
 author: Cry_Legende
 description: Homes sur l'île du joueur, avec un menu, des limites par groupe et des saisies par dialogue natif.
 depend: [ SuperiorSkyblock2 ]
-# SHNetwork est facultatif : sans lui, les homes restent dans les fichiers de ce serveur.
-softdepend: [ ViaVersion, SHNetwork ]
-# Chargées par Paper dans le classloader du plugin : le serveur n'embarque que les pilotes MySQL et SQLite.
-# Seul le mode réseau (homes en MariaDB) s'en sert.
-libraries:
-  - com.zaxxer:HikariCP:5.1.0
-  - org.mariadb.jdbc:mariadb-java-client:3.4.1
+softdepend: [ ViaVersion ]
 
 commands:
   home:
@@ -77,9 +71,6 @@ permissions:
     default: false
   shhomes.admin.delete:
     description: Supprimer le home d'un joueur depuis son menu
-    default: false
-  shhomes.admin.import:
-    description: /shhomes import, reprise des fichiers de homes en base (mode réseau)
     default: false
   shhomes.admin.reload:
     description: /shhomes reload, recharger config.yml et messages.yml

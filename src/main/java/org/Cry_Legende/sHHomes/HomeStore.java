@@ -3,8 +3,6 @@ package org.Cry_Legende.sHHomes;
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
 
-import org.Cry_Legende.sHHomes.network.NetworkHomes;
-
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -25,7 +23,6 @@ import java.util.logging.Level;
 /**
  * Homes des joueurs : un fichier JSON par joueur (data/&lt;uuid&gt;.json).
  * Chaque modification est écrite aussitôt.
- * Avec SHNetwork (mode réseau), les homes passent par la base partagée et les fichiers ne servent plus.
  */
 public final class HomeStore {
 
@@ -36,40 +33,18 @@ public final class HomeStore {
     // Fichiers illisibles : jamais réécrits pour ne pas effacer les homes du joueur
     private final Set<UUID> broken = ConcurrentHashMap.newKeySet();
     private final ExecutorService writer = Executors.newSingleThreadExecutor(r -> new Thread(r, "SHHomes-ecriture"));
-    // Non nul seulement en mode réseau : les homes sont alors lus et écrits dans la base partagée
-    private NetworkHomes network;
-
     public HomeStore(SHHomes plugin, File dir) {
         this.plugin = plugin;
         this.dir = dir;
         dir.mkdirs();
     }
 
-    public void setNetwork(NetworkHomes network) {
-        this.network = network;
-    }
-
-    /**
-     * Vrai quand les homes du joueur sont disponibles. Toujours vrai sur un serveur seul ; en mode réseau, faux
-     * pendant leur lecture en base (get() rend alors une liste vide qui n'est pas la vraie).
-     */
-    public boolean isReady(UUID player) {
-        return network == null || network.isReady(player);
-    }
-
-    /** Arrivée d'un joueur : lecture de son fichier, ou lancement du chargement en base en mode réseau. */
+    /** Arrivée d'un joueur : lecture de son fichier. */
     public void join(UUID player) {
-        if (network != null) {
-            network.beginLoad(player);
-        } else {
-            get(player);
-        }
+        get(player);
     }
 
     public List<Home> get(UUID player) {
-        if (network != null) {
-            return network.homes(player);
-        }
         return homes.computeIfAbsent(player, this::read);
     }
 
@@ -83,10 +58,6 @@ public final class HomeStore {
     }
 
     public void save(UUID player) {
-        if (network != null) {
-            network.save(player);
-            return;
-        }
         List<Home> list = homes.get(player);
         if (list == null || broken.contains(player)) {
             return;
@@ -96,18 +67,11 @@ public final class HomeStore {
     }
 
     public void unload(UUID player) {
-        if (network != null) {
-            network.unload(player);
-            return;
-        }
         save(player);
         homes.remove(player);
     }
 
     public void shutdown() {
-        if (network != null) {
-            network.stop();
-        }
         homes.keySet().forEach(this::save);
         writer.shutdown();
         try {
@@ -118,7 +82,7 @@ public final class HomeStore {
     }
 
     /**
-     * Homes d'un fichier local, pour la reprise en base.
+     * Homes d'un fichier local.
      *
      * @return null si le fichier est illisible
      */
