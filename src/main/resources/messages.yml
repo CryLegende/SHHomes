@@ -13,7 +13,7 @@ teleportComplete: "&7&l« &a&lSH &8&l» &7Téléportation au Home: %home%&7."
 # Arrivée refusée (section arrivee de config.yml) : des blocs à la place du joueur, de la lave, pas de sol dessous.
 arrivalBlocked: "&7&l« &c&lSH &8&l» &7Des blocs &cbouchent ce home&7. %venir%"
 arrivalLava: "&7&l« &c&lSH &8&l» &7Il y a de la &clave &7à ce home. %venir%"
-arrivalNoGround: "&7&l« &c&lSH &8&l» &7Ce home est &cen l'air&7, sans sol. %venir%"
+arrivalNoGround: "&7&l« &c&lSH &8&l» &7Ce home est &cen l'air&7. %venir%"
 arrivalForce: "&e[Venir quand même]"
 arrivalForceHover: "&7Cliquez pour y aller malgré tout."
 homeCreated: "&7&l« &a&lSH &8&l» &7Le home: %id% &7a été créé."
