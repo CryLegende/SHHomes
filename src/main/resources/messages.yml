@@ -2,6 +2,7 @@
 # Placeholders courants : %id% (ID du home), %home% (nom du home), %joueur% (propriétaire), %time% (secondes).
 # Sous-section admin : commandes /shhomes et menu staff. %subcommands% : sous-commandes permises à l'expéditeur ;
 # %file% et %error% : fichier illisible au rechargement ; %nombre%, %monde%, %x%, %y%, %z%, %dernier% : ligne de list.
+# %venir% (messages arrival...) : le texte à cliquer arrivalForce, qui lance /home <id> forcer.
 
 noPerm: "&7&l« &c&lSH &8&l» &7Vous n'avez pas la permission de faire ça."
 # /home, /sethome ou /delhome tapée depuis la console.
@@ -9,6 +10,12 @@ playerOnly: "Commande réservée aux joueurs."
 unknownCommand: "&7&l« &c&lSH &8&l» &7Vous ne pouvez pas faire ça ici."
 needToWait: "&7&l« &c&lSH &8&l» &7Vous devez attendre encore &c%time% secondes &7pour utiliser ce Home."
 teleportComplete: "&7&l« &a&lSH &8&l» &7Téléportation au Home: %home%&7."
+# Arrivée refusée (section arrivee de config.yml) : des blocs à la place du joueur, de la lave, pas de sol dessous.
+arrivalBlocked: "&7&l« &c&lSH &8&l» &7Des blocs &cbouchent ce home&7. %venir%"
+arrivalLava: "&7&l« &c&lSH &8&l» &7Il y a de la &clave &7à ce home. %venir%"
+arrivalNoGround: "&7&l« &c&lSH &8&l» &7Ce home est &cen l'air&7, sans sol. %venir%"
+arrivalForce: "&e[Venir quand même]"
+arrivalForceHover: "&7Cliquez pour y aller malgré tout."
 homeCreated: "&7&l« &a&lSH &8&l» &7Le home: %id% &7a été créé."
 notOnIsland: "&7&l« &c&lSH &8&l» &7Vous n'êtes pas sur &cvotre île&7. Vous ne pouvez pas placer de Home ici. "
 noHome: "&7&l« &c&lSH &8&l» &7Vous n'avez &caucun Home &7actuellement."

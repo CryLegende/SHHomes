@@ -6,6 +6,7 @@
 #
 # Commandes :
 #   /home [id]               Menu des homes, ou téléportation au home <id> (alias : /homes).
+#   /home <id> forcer        Venir à un home dont l'arrivée est refusée (voir 'arrivee').
 #   /home view <joueur>      Menu des homes d'un joueur connecté (staff).
 #   /sethome [id]            Place un home à votre position.
 #   /delhome <id>            Supprime un home.
@@ -51,6 +52,15 @@ settings:
     - "BROWN_BED"
     - "BLACK_BED"
 
+# Contrôle avant de partir à un home (commande et menu). Le départ est refusé quand des blocs pleins prennent la place du
+# joueur, quand il arriverait dans la lave ou quand il n'y a pas de sol sous le home. Le message dit pourquoi et porte un texte
+# à cliquer pour venir quand même (/home <id> forcer). Le délai du home ne démarre qu'à l'arrivée.
+arrivee:
+  controle: true
+  # Hauteur de chute acceptée, en blocs, jusqu'à un sol, de l'eau ou une échelle. Un joueur qui a le droit de voler n'a pas
+  # besoin de sol : il arrive en vol.
+  sol-max: 5
+
 # Sons du plugin. Chaque son : son (nom Bukkit ou clé du jeu), volume, pitch. Vide ou « none » = pas de son.
 sons:
   # Changer de menu : ouvrir un sous-menu ou une saisie, revenir en arrière.
@@ -63,7 +73,7 @@ sons:
     son: "ENTITY_EXPERIENCE_ORB_PICKUP"
     volume: 0.35
     pitch: 1.2
-  # Action refusée : plus de place, hors de son île, ID déjà pris, saisie invalide, pas la permission.
+  # Action refusée : plus de place, hors de son île, ID déjà pris, saisie invalide, arrivée bouchée ou sans sol, pas la permission.
   refus:
     son: "ENTITY_VILLAGER_NO"
     volume: 0.6

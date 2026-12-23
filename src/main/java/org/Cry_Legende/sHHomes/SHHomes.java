@@ -5,10 +5,15 @@ import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.world.Dimension;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
 import io.papermc.paper.event.player.AsyncChatEvent;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.Cry_Legende.sHHomes.menu.Menu;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -35,11 +40,15 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 
 public final class SHHomes extends JavaPlugin implements Listener {
+
+    /** /home <id> forcer : venir à un home dont l'arrivée est refusée. */
+    static final String FORCE = "forcer";
 
     private static final Material[] BEDS = {Material.RED_BED, Material.ORANGE_BED, Material.YELLOW_BED, Material.LIME_BED,
         Material.GREEN_BED, Material.CYAN_BED, Material.LIGHT_BLUE_BED, Material.BLUE_BED, Material.PURPLE_BED,
@@ -69,6 +78,8 @@ public final class SHHomes extends JavaPlugin implements Listener {
     private FileConfiguration settings;
     private FileConfiguration messages;
     private final Map<UUID, PendingEdit> pending = new ConcurrentHashMap<>();
+    // Joueurs dont le départ vers un home se prépare : une seule demande à la fois
+    private final Set<UUID> leaving = ConcurrentHashMap.newKeySet();
     // null sur un serveur sans dialogues (avant 1.21.6) : tout passe alors par le chat
     private Dialogs dialogs;
     // Aveugle le joueur tant qu'un dialogue est affiché ; null sur un serveur sans dialogues
@@ -287,9 +298,13 @@ public final class SHHomes extends JavaPlugin implements Listener {
     // ---- Actions partagées par les commandes et les menus ----
 
     /**
-     * @return false si le joueur n'a pas été téléporté (message envoyé), true si la téléportation est lancée
+     * Le joueur va à son home. Les chunks d'arrivée se chargent sans bloquer le serveur, puis l'arrivée est contrôlée (voir
+     * {@link Arrival}) : une mauvaise arrivée est refusée avec sa raison et un texte cliquable pour venir quand même.
+     *
+     * @param force le joueur a demandé à venir quand même : pas de contrôle de l'arrivée
+     * @return false si c'est refusé tout de suite (message envoyé), true si le départ se prépare
      */
-    public boolean teleport(Player player, Home home) {
+    public boolean teleport(Player player, Home home, boolean force) {
         Location location = home.getLocation();
         if (location == null) {
             // monde non chargé (SuperiorSkyblock2 absent ou en échec) : on ne peut pas juger, le home est gardé
@@ -310,13 +325,56 @@ public final class SHHomes extends JavaPlugin implements Listener {
             send(player, "needToWait", "%time%", String.valueOf(wait / 1000L));
             return false;
         }
-        home.setLastUse(System.currentTimeMillis());
-        store.save(player.getUniqueId());
-        teleportTo(player, location);
-        send(player, "teleportComplete", "%home%", home.getDisplayName(), "%id%", home.getId());
+        if (!leaving.add(player.getUniqueId())) {
+            // un départ se prépare déjà (double clic)
+            return true;
+        }
+        if (force || !getConfig().getBoolean("arrivee.controle")) {
+            depart(player, home, location, false);
+        } else {
+            Arrival.load(location).thenRun(() -> Bukkit.getScheduler().runTask(this, () -> checkArrival(player, home, location)));
+        }
         return true;
     }
 
+    private void checkArrival(Player player, Home home, Location location) {
+        leaving.remove(player.getUniqueId());
+        if (!player.isOnline()) {
+            return;
+        }
+        Arrival arrival = Arrival.at(location, getConfig().getInt("arrivee.sol-max"));
+        // un joueur qui a le droit de voler n'a pas besoin de sol : il arrive en vol
+        boolean flying = arrival == Arrival.NO_GROUND && player.getAllowFlight();
+        if (arrival == Arrival.OK || flying || player.getGameMode() == GameMode.SPECTATOR) {
+            depart(player, home, location, flying);
+            return;
+        }
+        son(player, "refus");
+        sendWithButton(player, arrival.message, "/home " + home.getId() + " " + FORCE);
+    }
+
+    /**
+     * Le délai du home ne commence qu'à l'arrivée : une téléportation annulée par un autre plugin (combat), qui en dit la
+     * raison, ne le prend pas.
+     */
+    private void depart(Player player, Home home, Location location, boolean flying) {
+        leaving.add(player.getUniqueId());
+        player.teleportAsync(location).whenComplete((done, error) -> {
+            leaving.remove(player.getUniqueId());
+            if (!Boolean.TRUE.equals(done) || !player.isOnline()) {
+                return;
+            }
+            if (flying && player.getAllowFlight()) {
+                player.setFlying(true);
+            }
+            home.setLastUse(System.currentTimeMillis());
+            store.save(player.getUniqueId());
+            son(player, "teleportation");
+            send(player, "teleportComplete", "%home%", home.getDisplayName(), "%id%", home.getId());
+        });
+    }
+
+    /** Téléportation du staff au home d'un joueur, sans contrôle ni délai. */
     public void teleportTo(Player player, Location location) {
         player.teleportAsync(location).thenAccept(ok -> {
             if (ok) {
@@ -562,6 +620,19 @@ public final class SHHomes extends JavaPlugin implements Listener {
         target.sendMessage(color(message));
     }
 
+    /** Message dont %venir% devient le bouton arrivalForce, qui lance {@code command}. */
+    private void sendWithButton(Player player, String path, String command) {
+        String message = messages.getString(path);
+        if (message == null || message.isEmpty()) {
+            return;
+        }
+        LegacyComponentSerializer legacy = LegacyComponentSerializer.legacySection();
+        Component button = legacy.deserialize(color(text("arrivalForce", "")))
+            .clickEvent(ClickEvent.runCommand(command))
+            .hoverEvent(HoverEvent.showText(legacy.deserialize(color(text("arrivalForceHover", "")))));
+        player.sendMessage(legacy.deserialize(color(message)).replaceText(b -> b.matchLiteral("%venir%").replacement(button)));
+    }
+
     /**
      * Joue au joueur un son de la charte (section « sons » de config.yml).
      */
@@ -579,6 +650,7 @@ public final class SHHomes extends JavaPlugin implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         pending.remove(event.getPlayer().getUniqueId());
+        leaving.remove(event.getPlayer().getUniqueId());
         store.unload(event.getPlayer().getUniqueId());
     }
 

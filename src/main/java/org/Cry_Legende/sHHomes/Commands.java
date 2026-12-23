@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * /home [id | view <joueur>], /sethome [id], /delhome <id>.
+ * /home [id [forcer] | view <joueur>], /sethome [id], /delhome <id>.
  */
 final class Commands implements TabExecutor {
 
@@ -46,10 +46,10 @@ final class Commands implements TabExecutor {
     private void home(Player player, String[] args) {
         if (args.length == 0) {
             plugin.openHomes(player);
-        } else if (args.length == 1) {
+        } else if (args.length == 1 || args.length == 2 && args[1].equalsIgnoreCase(SHHomes.FORCE)) {
             Home home = find(player, args[0]);
             if (home != null) {
-                plugin.teleport(player, home);
+                plugin.teleport(player, home, args.length == 2);
             }
         } else if (args.length == 2 && args[0].equalsIgnoreCase("view")) {
             if (!player.hasPermission("shhomes.admin.view")) {
@@ -111,12 +111,16 @@ final class Commands implements TabExecutor {
             if (command.getName().equals("home") && player.hasPermission("shhomes.admin.view") && "view".startsWith(start)) {
                 out.add("view");
             }
-        } else if (args.length == 2 && command.getName().equals("home") && args[0].equalsIgnoreCase("view")
-            && player.hasPermission("shhomes.admin.view")) {
+        } else if (args.length == 2 && command.getName().equals("home")) {
             String start = args[1].toLowerCase();
-            for (Player p : Bukkit.getOnlinePlayers()) {
-                if (p.getName().toLowerCase().startsWith(start)) {
-                    out.add(p.getName());
+            if (SHHomes.FORCE.startsWith(start) && plugin.store().find(player.getUniqueId(), args[0]) != null) {
+                out.add(SHHomes.FORCE);
+            }
+            if (args[0].equalsIgnoreCase("view") && player.hasPermission("shhomes.admin.view")) {
+                for (Player p : Bukkit.getOnlinePlayers()) {
+                    if (p.getName().toLowerCase().startsWith(start)) {
+                        out.add(p.getName());
+                    }
                 }
             }
         }

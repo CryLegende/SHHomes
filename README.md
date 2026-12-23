@@ -20,6 +20,16 @@ Un joueur place des homes sur son île avec `/sethome` et s'y téléporte avec `
 
 Utilisé sur : **Opale**.
 
+### Arrivée contrôlée
+
+Avant de partir à un home (commande ou menu), les chunks d'arrivée sont chargés sans bloquer le serveur et la position est contrôlée. Le départ est refusé, avec sa raison, quand :
+
+- des blocs pleins, ou presque (coffre, escalier), prennent la place du joueur ; une dalle, un tapis, un lit, une porte, une barrière, une échelle ou de l'eau laissent passer ;
+- le joueur arriverait dans la lave, ou y tomberait ;
+- il n'y a ni sol, ni eau, ni échelle à moins de `arrivee.sol-max` blocs sous le home. Un joueur qui a le droit de voler n'a pas besoin de sol, il arrive en vol.
+
+Le refus porte un texte à cliquer, `[Venir quand même]`, qui lance `/home <id> forcer`. Le délai du home ne démarre qu'à l'arrivée : un refus, ou une téléportation annulée par un autre plugin (combat), ne le prend pas. La téléportation du staff au home d'un joueur (`/home view`) n'est pas contrôlée. `arrivee.controle: false` coupe le contrôle.
+
 ### Saisies par dialogue natif (clients 1.21.6 et plus)
 
 Les saisies (nom, ID, confirmation de suppression) s'ouvrent dans une fenêtre Minecraft avec les boutons **Valider** et **Annuler** (Échap annule) :
@@ -47,6 +57,7 @@ Chaque fenêtre porte un jeton secret à usage unique, valable `dialogues.expira
 |---|---|---|---|
 | `/home` | `/homes` | Ouvre le menu des homes. | `shhomes.home` |
 | `/home <id>` | `/homes <id>` | Se téléporte au home d'ID donné. | `shhomes.home` |
+| `/home <id> forcer` | `/homes <id> forcer` | S'y téléporte même si l'arrivée est refusée (lancée par le texte cliquable du refus). | `shhomes.home` |
 | `/home view <joueur>` | `/homes view <joueur>` | Staff : menu des homes d'un joueur connecté. | `shhomes.admin.view` |
 | `/sethome [id]` | — | Place un home à votre position. | `shhomes.sethome` |
 | `/delhome <id>` | — | Supprime un home. | `shhomes.delhome` |
@@ -84,19 +95,20 @@ plugins/SHHomes/
 ├── <a href="src/main/resources/messages.yml">messages.yml</a>   messages et sous-section admin
 └── <a href="src/main/resources/config.yml">config.yml</a>
     ├── settings, groups, menus
-    ├── <a href="src/main/resources/config.yml#L68">dialogues</a>
-    │   ├── <a href="src/main/resources/config.yml#L69">actif</a>                 dialogues activés (false : saisie dans le chat)
-    │   ├── <a href="src/main/resources/config.yml#L72">min-protocol</a>          version de protocole minimale (771 = 1.21.6)
-    │   ├── <a href="src/main/resources/config.yml#L74">expiration</a>            validité d'une fenêtre, en secondes
-    │   ├── <a href="src/main/resources/config.yml#L75">boutons</a>               textes Valider / Annuler
-    │   ├── <a href="src/main/resources/config.yml#L78">nom</a>                   fenêtre du nom (titre, corps, champ, longueur-max)
-    │   ├── <a href="src/main/resources/config.yml#L86">id</a>                    fenêtre de l'ID
-    │   ├── <a href="src/main/resources/config.yml#L93">suppression</a>           confirmation de suppression (corps, corps-admin, oui, non)
-    │   ├── <a href="src/main/resources/config.yml#L106">erreurs</a>               erreurs affichées en rouge dans la fenêtre
-    │   └── <a href="src/main/resources/config.yml#L114">messages</a>              fenêtre expirée, erreur inattendue
+    ├── <a href="src/main/resources/config.yml#L58">arrivee</a>                   contrôle de l'arrivée (controle, sol-max)
+    ├── <a href="src/main/resources/config.yml#L90">dialogues</a>
+    │   ├── <a href="src/main/resources/config.yml#L91">actif</a>                 dialogues activés (false : saisie dans le chat)
+    │   ├── <a href="src/main/resources/config.yml#L94">min-protocol</a>          version de protocole minimale (771 = 1.21.6)
+    │   ├── <a href="src/main/resources/config.yml#L96">expiration</a>            validité d'une fenêtre, en secondes
+    │   ├── <a href="src/main/resources/config.yml#L97">boutons</a>               textes Valider / Annuler
+    │   ├── <a href="src/main/resources/config.yml#L100">nom</a>                   fenêtre du nom (titre, corps, champ, longueur-max)
+    │   ├── <a href="src/main/resources/config.yml#L108">id</a>                    fenêtre de l'ID
+    │   ├── <a href="src/main/resources/config.yml#L115">suppression</a>           confirmation de suppression (corps, corps-admin, oui, non)
+    │   ├── <a href="src/main/resources/config.yml#L128">erreurs</a>               erreurs affichées en rouge dans la fenêtre
+    │   └── <a href="src/main/resources/config.yml#L136">messages</a>              fenêtre expirée, erreur inattendue
 </pre>
 
-La section `dialogues` est complète dans le jar. Le plugin ne réécrit jamais le `config.yml` du serveur : toute clé absente du fichier (la section entière ou une seule ligne) est lue dans le `config.yml` embarqué dans le jar, sans rien y copier, et les fenêtres gardent donc leurs textes (titre, boutons, champ, erreurs). Pour personnaliser un texte ou un réglage, ajoutez la clé (ou toute la section) dans le `config.yml` du serveur : elle l'emporte sur celle du jar.
+Au démarrage et à `/shhomes reload`, les options nouvelles du jar sont ajoutées seules à ces deux fichiers, avec leurs commentaires ; une ligne déjà présente n'est jamais changée. Les groupes (`groups`) sont ceux du serveur : ceux du jar n'y sont pas ajoutés.
 
 ## Compilation
 
