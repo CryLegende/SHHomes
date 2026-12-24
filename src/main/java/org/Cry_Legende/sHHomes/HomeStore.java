@@ -8,44 +8,47 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
- * Homes des joueurs : un fichier JSON par joueur (data/&lt;uuid&gt;.json).
- * Chaque modification est écrite aussitôt.
+ * Homes des joueurs : un fichier JSON par joueur (data/&lt;uuid&gt;.json), écrit à chaque modification. Lectures et écritures
+ * passent par un seul fil, dans l'ordre : un joueur qui revient aussitôt relit bien ce qu'il vient de laisser.
  */
 public final class HomeStore {
 
-    private final SHHomes plugin;
+    private final Logger log;
     private final File dir;
     private final Gson gson = new Gson();
-    private final Map<UUID, List<Home>> homes = new ConcurrentHashMap<>();
+    private final Map<UUID, CompletableFuture<List<Home>>> homes = new ConcurrentHashMap<>();
     // Fichiers illisibles : jamais réécrits pour ne pas effacer les homes du joueur
     private final Set<UUID> broken = ConcurrentHashMap.newKeySet();
-    private final ExecutorService writer = Executors.newSingleThreadExecutor(r -> new Thread(r, "SHHomes-ecriture"));
-    public HomeStore(SHHomes plugin, File dir) {
-        this.plugin = plugin;
+    private final ExecutorService disk = Executors.newSingleThreadExecutor(r -> new Thread(r, "SHHomes-fichiers"));
+
+    public HomeStore(Logger log, File dir) {
+        this.log = log;
         this.dir = dir;
         dir.mkdirs();
     }
 
-    /** Arrivée d'un joueur : lecture de son fichier. */
+    /** Arrivée d'un joueur : son fichier se lit sans attendre. */
     public void join(UUID player) {
-        get(player);
+        homes.computeIfAbsent(player, this::load);
     }
 
+    /** Homes du joueur ; attend la fin de la lecture s'il vient d'arriver. */
     public List<Home> get(UUID player) {
-        return homes.computeIfAbsent(player, this::read);
+        return homes.computeIfAbsent(player, this::load).join();
     }
 
     public Home find(UUID player, String id) {
@@ -57,25 +60,28 @@ public final class HomeStore {
         return null;
     }
 
+    /** À appeler après chaque modification : rien d'autre n'écrit le fichier du joueur. */
     public void save(UUID player) {
-        List<Home> list = homes.get(player);
-        if (list == null || broken.contains(player)) {
+        CompletableFuture<List<Home>> loaded = homes.get(player);
+        if (loaded == null || broken.contains(player)) {
             return;
         }
+        List<Home> list = loaded.join();
         String json = list.isEmpty() ? null : gson.toJson(list);
-        writer.execute(() -> write(player, json));
+        disk.execute(() -> write(player, json));
     }
 
     public void unload(UUID player) {
-        save(player);
         homes.remove(player);
     }
 
+    /** Arrêt : les écritures en attente se terminent. */
     public void shutdown() {
-        homes.keySet().forEach(this::save);
-        writer.shutdown();
+        disk.shutdown();
         try {
-            writer.awaitTermination(10, TimeUnit.SECONDS);
+            if (!disk.awaitTermination(10, TimeUnit.SECONDS)) {
+                log.severe("Des homes n'ont pas pu être écrits avant l'arrêt (disque trop lent).");
+            }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
@@ -89,9 +95,9 @@ public final class HomeStore {
     public List<Home> readFile(File file) {
         try {
             Home[] array = gson.fromJson(Files.readString(file.toPath(), StandardCharsets.UTF_8), Home[].class);
-            return array == null ? new ArrayList<>() : new ArrayList<>(Arrays.asList(array));
+            return array == null ? new CopyOnWriteArrayList<>() : new CopyOnWriteArrayList<>(array);
         } catch (IOException | JsonParseException e) {
-            plugin.getLogger().log(Level.SEVERE, "Fichier de homes illisible, ignoré : " + file.getName(), e);
+            log.log(Level.SEVERE, "Fichier de homes illisible, laissé intact : " + file.getName(), e);
             return null;
         }
     }
@@ -100,21 +106,20 @@ public final class HomeStore {
         return dir;
     }
 
+    private CompletableFuture<List<Home>> load(UUID player) {
+        return CompletableFuture.supplyAsync(() -> read(player), disk);
+    }
+
     private List<Home> read(UUID player) {
         // fichier réparé à la main depuis le dernier échec : on le juge de nouveau, sinon plus rien ne serait sauvé
         broken.remove(player);
         File file = file(player);
-        if (!file.exists()) {
-            return new ArrayList<>();
-        }
-        try {
-            Home[] array = gson.fromJson(Files.readString(file.toPath(), StandardCharsets.UTF_8), Home[].class);
-            return array == null ? new ArrayList<>() : new ArrayList<>(Arrays.asList(array));
-        } catch (IOException | JsonParseException e) {
+        List<Home> list = file.exists() ? readFile(file) : new CopyOnWriteArrayList<>();
+        if (list == null) {
             broken.add(player);
-            plugin.getLogger().log(Level.SEVERE, "Fichier de homes illisible, laissé intact : " + file.getName(), e);
-            return new ArrayList<>();
+            return new CopyOnWriteArrayList<>();
         }
+        return list;
     }
 
     private void write(UUID player, String json) {
@@ -128,7 +133,7 @@ public final class HomeStore {
             Files.writeString(tmp.toPath(), json, StandardCharsets.UTF_8);
             Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException e) {
-            plugin.getLogger().log(Level.SEVERE, "Impossible d'écrire " + file.getName(), e);
+            log.log(Level.SEVERE, "Impossible d'écrire " + file.getName(), e);
         }
     }
 

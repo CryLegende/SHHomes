@@ -104,7 +104,7 @@ public final class SHHomes extends JavaPlugin implements Listener {
             settings = bundled("config.yml");
             messages = bundled("messages.yml");
         }
-        store = new HomeStore(this, new File(getDataFolder(), "data"));
+        store = new HomeStore(getLogger(), new File(getDataFolder(), "data"));
         Bukkit.getOnlinePlayers().forEach(p -> store.join(p.getUniqueId()));
 
         Commands commands = new Commands(this);
