@@ -11,6 +11,10 @@ import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.Cry_Legende.sHHomes.menu.Menu;
+import org.Cry_Legende.socle.DialogBlindness;
+import org.Cry_Legende.socle.FichierConfig;
+import org.Cry_Legende.socle.NomsJeu;
+import org.Cry_Legende.socle.Socle;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.GameMode;
@@ -87,6 +91,7 @@ public final class SHHomes extends JavaPlugin implements Listener {
 
     @Override
     public void onEnable() {
+        Socle.demarrer(this);
         saveDefaultConfig();
         saveMessagesIfAbsent();
         try {
