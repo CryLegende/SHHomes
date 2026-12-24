@@ -39,7 +39,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -84,13 +83,8 @@ public final class SHHomes extends JavaPlugin implements Listener {
     @Override
     public void onEnable() {
         Socle.demarrer(this);
-        try {
-            applyFiles(readFiles());
-        } catch (ConfigException e) {
-            getLogger().severe("Fichier " + e.getFile() + " illisible, valeurs du jar utilisées : " + e.getMessage());
-            settings = bundled("config.yml");
-            messages = bundled("messages.yml");
-        }
+        settings = readOrBundled("config.yml");
+        messages = readOrBundled("messages.yml");
         store = new HomeStore(getLogger(), new File(getDataFolder(), "data"));
         Bukkit.getOnlinePlayers().forEach(p -> store.join(p.getUniqueId()));
 
@@ -176,12 +170,13 @@ public final class SHHomes extends JavaPlugin implements Listener {
         }
     }
 
-    private YamlConfiguration bundled(String name) {
-        try (InputStream in = getResource(name)) {
-            return in == null ? new YamlConfiguration()
-                : YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
-        } catch (IOException e) {
-            return new YamlConfiguration();
+    /** Au démarrage, un fichier illisible laisse la place à celui du jar, le temps qu'il soit corrigé ; l'autre est gardé. */
+    private YamlConfiguration readOrBundled(String name) {
+        try {
+            return readYaml(name);
+        } catch (ConfigException e) {
+            getLogger().severe("Fichier " + name + " illisible, valeurs du jar utilisées : " + e.getMessage());
+            return YamlConfiguration.loadConfiguration(new InputStreamReader(getResource(name), StandardCharsets.UTF_8));
         }
     }
 
