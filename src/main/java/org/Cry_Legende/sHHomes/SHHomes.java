@@ -34,6 +34,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -84,6 +85,8 @@ public final class SHHomes extends JavaPlugin implements Listener {
     private final Map<UUID, PendingEdit> pending = new ConcurrentHashMap<>();
     // Joueurs dont le départ vers un home se prépare : une seule demande à la fois
     private final Set<UUID> leaving = ConcurrentHashMap.newKeySet();
+    // Home cliqué dans le menu, le temps que s'exécute la commande /home que ce clic fait taper
+    private final Map<UUID, Home> picked = new ConcurrentHashMap<>();
     // null sur un serveur sans dialogues (avant 1.21.6) : tout passe alors par le chat
     private Dialogs dialogs;
     // Aveugle le joueur tant qu'un dialogue est affiché ; null sur un serveur sans dialogues
@@ -303,6 +306,25 @@ public final class SHHomes extends JavaPlugin implements Listener {
     // ---- Actions partagées par les commandes et les menus ----
 
     /**
+     * Départ depuis le menu : le joueur tape /home. Ce qui lui refuse la commande (combat, arène, mini-jeu) lui refuse donc
+     * aussi le clic, même dans un menu ouvert avant.
+     */
+    public void teleportFromMenu(Player player, Home home) {
+        picked.put(player.getUniqueId(), home);
+        // chat() déconnecte un joueur qui envoie un § ou un caractère de contrôle
+        player.chat("/home " + home.getId().replaceAll("[\\p{Cntrl}§]", ""));
+        if (picked.remove(player.getUniqueId()) != null) {
+            // refusée avant d'arriver ici : celui qui l'a refusée a dit pourquoi
+            son(player, "refus");
+        }
+    }
+
+    /** Home du clic qui a fait taper cette commande /home ; null si le joueur l'a tapée lui-même. */
+    Home picked(Player player) {
+        return picked.remove(player.getUniqueId());
+    }
+
+    /**
      * Le joueur va à son home. Les chunks d'arrivée se chargent sans bloquer le serveur, puis l'arrivée est contrôlée (voir
      * {@link Arrival}) : une mauvaise arrivée est refusée avec sa raison et un texte cliquable pour venir quand même.
      *
@@ -364,7 +386,8 @@ public final class SHHomes extends JavaPlugin implements Listener {
      */
     private void depart(Player player, Home home, Location location, boolean flying) {
         leaving.add(player.getUniqueId());
-        player.teleportAsync(location).whenComplete((done, error) -> {
+        // « COMMAND » : une téléportation demandée par le joueur, que le mode combat refuse
+        player.teleportAsync(location, PlayerTeleportEvent.TeleportCause.COMMAND).whenComplete((done, error) -> {
             leaving.remove(player.getUniqueId());
             if (!Boolean.TRUE.equals(done) || !player.isOnline()) {
                 return;

@@ -44,7 +44,12 @@ final class Commands implements TabExecutor {
     }
 
     private void home(Player player, String[] args) {
-        if (args.length == 0) {
+        Home clicked = plugin.picked(player);
+        if (clicked != null) {
+            if (!plugin.teleport(player, clicked, false)) {
+                plugin.son(player, "refus");
+            }
+        } else if (args.length == 0) {
             plugin.openHomes(player);
         } else if (args.length == 1 || args.length == 2 && args[1].equalsIgnoreCase(SHHomes.FORCE)) {
             Home home = find(player, args[0]);

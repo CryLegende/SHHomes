@@ -226,9 +226,7 @@ public abstract class Menu implements InventoryHolder {
                     set(slot, homeItem(home, lore, i + 1), e -> {
                         if (e.getClick() == ClickType.LEFT) {
                             viewer.closeInventory();
-                            if (!plugin.teleport(viewer, home, false)) {
-                                refus();
-                            }
+                            plugin.teleportFromMenu(viewer, home);
                         } else if (e.getClick() == ClickType.RIGHT) {
                             navigation();
                             new Settings(plugin, viewer, home).open();
