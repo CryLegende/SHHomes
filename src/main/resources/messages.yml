@@ -27,6 +27,8 @@ nameChanged: "&7&l« &a&lSH &8&l» &7Le nom du Home %id% &7est maintenant: %home
 IDChanged: "&7&l« &a&lSH &8&l» &7L'ID du Home %home% &7a été modifié."
 homeDeleted: "&7&l« &a&lSH &8&l» &7Le Home %id% &7a bien été supprimé."
 notValidHome: "&7&l« &c&lSH &8&l» &7Le Home vient d'être &csupprimé&7, il n'est plus positionné sur &cvotre île&7."
+# Le monde des îles n'est pas chargé : le home est gardé.
+worldUnavailable: "&7&l« &c&lSH &8&l» &7Ce Home est &cindisponible pour le moment&7, réessayez dans quelques minutes."
 changingName: |-
   &8&l« &e&lSH &8&l» &7Écrivez le &enom du Home &7qui apparaitra sur le menu des homes.
   &8&l« &e&lSH &8&l» &7Tapez &bannuler &7pour annuler votre action.
@@ -34,6 +36,8 @@ changingID: |-
   &8&l« &e&lSH &8&l» &7Choisissez le &enouvel ID &7de ce Home (&e/home <id>&7)
   &8&l« &e&lSH &8&l» &7Tapez &bannuler &7pour annuler votre action.
 alreadyID: "&7&l« &c&lSH &8&l» &7Cet ID est déjà utilisé pour un autre Home."
+# /sethome <id> plus long que dialogues.id.longueur-max de config.yml. %max% : ce nombre de caractères.
+idTooLong: "&7&l« &c&lSH &8&l» &7Cet ID est trop long : &c%max% caractères &7maximum."
 changeCancel: "&7&l« &e&lSH &8&l» &7Modification du Home &eannulé&7."
 admin:
   unknownPlayer: "&7&l« &c&lSH &8&l» &7Ce joueur n'a pas été trouvé."

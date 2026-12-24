@@ -72,12 +72,6 @@ public final class SHHomes extends JavaPlugin implements Listener {
      */
     private enum Commit {DONE, ID_TAKEN}
 
-    /**
-     * Position d'un home par rapport à l'île du joueur. UNKNOWN : l'île ou son monde n'est pas connu de ce
-     * serveur, on ne peut pas juger.
-     */
-    public enum IslandCheck {INSIDE, OUTSIDE, UNKNOWN}
-
     private HomeStore store;
     // config.yml et messages.yml tels que lus par le dernier chargement réussi
     private FileConfiguration settings;
@@ -234,7 +228,7 @@ public final class SHHomes extends JavaPlugin implements Listener {
 
     public int maxHomes(Player player) {
         ConfigurationSection groups = getConfig().getConfigurationSection("groups");
-        int max = getConfig().getInt("groups.default.maxHomes");
+        int max = getConfig().getInt("groups.default.maxHomes", 3);
         for (String name : groups.getKeys(false)) {
             if (player.hasPermission("shhomes.group." + name.toLowerCase())) {
                 max = Math.max(max, groups.getInt(name + ".maxHomes"));
@@ -245,10 +239,11 @@ public final class SHHomes extends JavaPlugin implements Listener {
 
     public long cooldown(Player player) {
         ConfigurationSection groups = getConfig().getConfigurationSection("groups");
-        long cooldown = getConfig().getLong("groups.default.cooldown");
+        long cooldown = getConfig().getLong("groups.default.cooldown", 60);
         for (String name : groups.getKeys(false)) {
             if (player.hasPermission("shhomes.group." + name.toLowerCase())) {
-                cooldown = Math.min(cooldown, groups.getLong(name + ".cooldown"));
+                // un groupe sans délai écrit ne change pas le délai, il ne l'annule pas
+                cooldown = Math.min(cooldown, groups.getLong(name + ".cooldown", cooldown));
             }
         }
         return cooldown;
@@ -265,38 +260,21 @@ public final class SHHomes extends JavaPlugin implements Listener {
         return Dimension.getByName("NORMAL");
     }
 
-    /**
-     * Monde normal de l'île, à moins de getIslandSize() du centre.
-     */
+    /** Position sur l'île du joueur : dans le monde normal des îles, à moins de getIslandSize() du centre. */
     public static boolean onOwnIsland(UUID player, String world, double x, double z) {
-        return checkIsland(player, world, x, z) == IslandCheck.INSIDE;
-    }
-
-    /**
-     * Comme {@link #onOwnIsland(UUID, String, double, double)}, en distinguant « hors de l'île » de « île inconnue
-     * de ce serveur » (joueur sans île connue, monde des îles absent).
-     */
-    public static IslandCheck checkIsland(UUID player, String world, double x, double z) {
         SuperiorPlayer sp = SuperiorSkyblockAPI.getPlayer(player);
         Island island = sp == null ? null : sp.getIsland();
-        if (island == null) {
-            return IslandCheck.UNKNOWN;
-        }
-        if (world == null) {
-            return IslandCheck.OUTSIDE;
+        if (island == null || world == null) {
+            return false;
         }
         Dimension dimension = normal();
         World islandWorld = SuperiorSkyblockAPI.getIslandsWorld(island, dimension);
         Location center = island.getCenter(dimension);
-        if (islandWorld == null || center == null) {
-            return IslandCheck.UNKNOWN;
-        }
-        if (!islandWorld.getName().equalsIgnoreCase(world)) {
-            return IslandCheck.OUTSIDE;
+        if (islandWorld == null || center == null || !islandWorld.getName().equalsIgnoreCase(world)) {
+            return false;
         }
         int size = island.getIslandSize();
-        boolean inside = x < center.getX() + size && x > center.getX() - size && z < center.getZ() + size && z > center.getZ() - size;
-        return inside ? IslandCheck.INSIDE : IslandCheck.OUTSIDE;
+        return Math.abs(x - center.getX()) < size && Math.abs(z - center.getZ()) < size;
     }
 
     public static boolean onOwnIsland(Player player, Location loc) {
@@ -335,11 +313,10 @@ public final class SHHomes extends JavaPlugin implements Listener {
         Location location = home.getLocation();
         if (location == null) {
             // monde non chargé (SuperiorSkyblock2 absent ou en échec) : on ne peut pas juger, le home est gardé
-            send(player, "notValidHome");
+            send(player, "worldUnavailable");
             return false;
         }
-        IslandCheck check = checkIsland(player.getUniqueId(), home.getWorld(), home.getX(), home.getZ());
-        if (check != IslandCheck.INSIDE) {
+        if (!onOwnIsland(player.getUniqueId(), home.getWorld(), home.getX(), home.getZ())) {
             store.get(player.getUniqueId()).remove(home);
             store.save(player.getUniqueId());
             getLogger().info("Home " + home.getId() + " de " + player.getName() + " supprimé (hors de son île) : "
@@ -349,7 +326,8 @@ public final class SHHomes extends JavaPlugin implements Listener {
         }
         long wait = home.getLastUse() + cooldown(player) * 1000L - System.currentTimeMillis();
         if (home.getLastUse() != 0L && wait > 0) {
-            send(player, "needToWait", "%time%", String.valueOf(wait / 1000L));
+            // la dernière seconde compte pour une : jamais « encore 0 secondes »
+            send(player, "needToWait", "%time%", String.valueOf((wait + 999L) / 1000L));
             return false;
         }
         if (!leaving.add(player.getUniqueId())) {
@@ -427,6 +405,9 @@ public final class SHHomes extends JavaPlugin implements Listener {
                 i++;
             }
             id = "home" + i;
+        } else if (id.length() > dialogMax(Edit.ID)) {
+            send(player, "idTooLong", "%max%", String.valueOf(dialogMax(Edit.ID)));
+            return false;
         } else if (store.find(player.getUniqueId(), id) != null) {
             send(player, "alreadyID");
             return false;
@@ -542,7 +523,7 @@ public final class SHHomes extends JavaPlugin implements Listener {
             error = "vide";
         } else if (message.length() > max) {
             error = "trop-long";
-        } else if (message.chars().anyMatch(c -> c < 32 || c == 127)) {
+        } else if (message.chars().anyMatch(c -> c < 32 || c == 127 || c == '§')) {
             error = "caracteres";
         }
         if (error != null) {
