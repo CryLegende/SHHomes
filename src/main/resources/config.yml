@@ -16,7 +16,7 @@
 #
 # Permissions :
 #   shhomes.home, shhomes.sethome, shhomes.delhome   Utiliser les commandes de même nom.
-#   shhomes.group.<groupe>   Limites du groupe (section 'groups') : nombre de homes et délai entre deux téléportations.
+#   shhomes.group.<groupe>   Limites du groupe (section 'groups') : nombre de homes et délai avant de revenir au même home.
 #                            Un nœud par clé de 'groups', par exemple shhomes.group.vip ou shhomes.group.vip+.
 #   shhomes.admin            Toutes les permissions d'administration ci-dessous (op par défaut).
 #   shhomes.admin.view       /home view <joueur>.
@@ -35,6 +35,7 @@
 aveugler-pendant-dialogues: true
 
 settings:
+  # Mot qui annule une saisie dans le chat (clients sans fenêtre).
   cancelWord: "annuler"
   # Objets parmi lesquels l'icône d'un nouveau home est tirée au hasard (le joueur la change ensuite dans le menu).
   newHomeMaterials:
@@ -137,17 +138,24 @@ dialogues:
     expire: "&7&l« &e&lSH &8&l» &7Cette fenêtre a &eexpiré&7, recommencez l'action."
     erreur: "&7&l« &c&lSH &8&l» &7Une &cerreur &7est survenue, recommencez l'action."
 
+# Limites de chaque groupe. Un groupe se donne avec la permission shhomes.group.<nom du groupe>. Un joueur qui en a plusieurs a le
+# plus grand nombre de homes et le délai le plus court.
+#   cooldown   Secondes avant de pouvoir revenir au même home : chaque home a son propre délai.
+#   maxHomes   Nombre de homes du joueur.
 groups:
-  default: #valeur par défaut si le joueur n'appartient à aucun des groupes ci-contre
+  # Tous les joueurs qui n'ont la permission d'aucun autre groupe.
+  default:
     cooldown: 60
     maxHomes: 3
-  vip: #la permission sera donc shhomes.group.vip
+  vip:
     cooldown: 30
     maxHomes: 5
-  vip+: #la permission sera donc shhomes.group.vip+
+  vip+:
     cooldown: 10
     maxHomes: 10
 
+# Menus. Un élément : slots (cases, « 11-15,20 »), material, name, lore. filler remplit toutes les cases vides. On peut ajouter un
+# élément de décor dans 'items' avec un nouveau nom.
 menus:
   home:
     name: "&8&lMenu &8| Homes"
@@ -187,8 +195,7 @@ menus:
             - "        &e/home %id%"
             - ""
             - "&7&o(( &e&oClic Gauche &7&opour s'y téléporter &7&o))"
-            - "&7&o(( &e&oClic Droit &7&opour accèder aux paramètres &7&o))"
-      #you can put any other item here, the filler will replace every empty slots in the inventory.
+            - "&7&o(( &e&oClic Droit &7&opour accéder aux paramètres &7&o))"
 
   adminHome:
     name: "&8&lMenu &8| Homes de %joueur%"
@@ -224,7 +231,6 @@ menus:
             - "&7L'id du Home est: &f%id%"
             - "&7Dernière utilisation du joueur:"
             - "&7il y a &3%time% minutes&7."
-      #you can put any other item here, the filler will replace every empty slots in the inventory.
 
   settings:
     name: "&8Paramètre du Home: %id%"
@@ -281,7 +287,6 @@ menus:
         name: "&c⤾ Retour &7(Clic)"
         lore:
           - "&fRetourner à la liste de vos Homes"
-        #you can put any other item here, the filler will replace every empty slots in the inventory.
 
   materialSelection:
     name: "&8Choisissez l'item du Home"

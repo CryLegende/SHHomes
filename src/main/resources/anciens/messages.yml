@@ -1,0 +1,4 @@
+# Textes de versions d'avant. Au chargement, un texte du serveur encore identique à l'un d'eux prend celui de messages.yml ; un
+# texte changé par le staff reste tel quel.
+positionChanged: "&7&l« &a&lSH &8&l» &7La position du Home %id% &7a été modifié."
+changeCancel: "&7&l« &e&lSH &8&l» &7Modification du Home &eannulé&7."

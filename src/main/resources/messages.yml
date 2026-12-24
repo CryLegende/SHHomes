@@ -21,7 +21,7 @@ notOnIsland: "&7&l« &c&lSH &8&l» &7Vous n'êtes pas sur &cvotre île&7. Vous n
 noHome: "&7&l« &c&lSH &8&l» &7Vous n'avez &caucun Home &7actuellement."
 unknownHome: "&7&l« &c&lSH &8&l» &7Vous n'avez pas de home avec cet ID."
 reachedMaxHomes: "&7&l« &c&lSH &8&l» &7Vous avez atteint votre &cnombre maximum de Homes&7."
-positionChanged: "&7&l« &a&lSH &8&l» &7La position du Home %id% &7a été modifié."
+positionChanged: "&7&l« &a&lSH &8&l» &7La position du Home %id% &7a été modifiée."
 materialChanged: "&7&l« &a&lSH &8&l» &7L'item du Home %id% &7a été modifié."
 nameChanged: "&7&l« &a&lSH &8&l» &7Le nom du Home %id% &7est maintenant: %home%&7."
 IDChanged: "&7&l« &a&lSH &8&l» &7L'ID du Home %home% &7a été modifié."
@@ -38,7 +38,7 @@ changingID: |-
 alreadyID: "&7&l« &c&lSH &8&l» &7Cet ID est déjà utilisé pour un autre Home."
 # /sethome <id> plus long que dialogues.id.longueur-max de config.yml. %max% : ce nombre de caractères.
 idTooLong: "&7&l« &c&lSH &8&l» &7Cet ID est trop long : &c%max% caractères &7maximum."
-changeCancel: "&7&l« &e&lSH &8&l» &7Modification du Home &eannulé&7."
+changeCancel: "&7&l« &e&lSH &8&l» &7Modification du Home &eannulée&7."
 admin:
   unknownPlayer: "&7&l« &c&lSH &8&l» &7Ce joueur n'a pas été trouvé."
   noHome: "&7&l« &c&lSH &8&l» &7Le joueur &c%joueur% &7ne possède pas de Home."

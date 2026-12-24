@@ -16,7 +16,7 @@
 
 Homes sur l'île du joueur, avec un menu, des limites par groupe et des saisies par dialogue natif.
 
-Un joueur place des homes sur son île avec `/sethome` et s'y téléporte avec `/home` : le menu des homes les liste et permet de les renommer, de changer leur ID, de les déplacer ou de les supprimer. Un home doit se trouver sur l'île de son propriétaire. Le nombre de homes et le délai entre deux téléportations dépendent du groupe du joueur (section `groups` de `config.yml`, permission `shhomes.group.<groupe>`). Les homes sont gardés dans un fichier JSON par joueur (`data/<uuid>.json`).
+Un joueur place des homes sur son île avec `/sethome` et s'y téléporte avec `/home` : le menu des homes les liste et permet de les renommer, de changer leur ID, de les déplacer ou de les supprimer. Un home doit se trouver sur l'île de son propriétaire ; s'il n'y est plus au moment de partir, il est supprimé. Un clic dans le menu fait taper `/home <id>` au joueur : ce qui lui refuse la commande (combat, arène, mini-jeu) lui refuse aussi le clic. Le nombre de homes et le délai avant de revenir au même home dépendent du groupe du joueur (section `groups` de `config.yml`, permission `shhomes.group.<groupe>`). Les homes sont gardés dans un fichier JSON par joueur (`data/<uuid>.json`).
 
 Utilisé sur : **Opale**.
 
@@ -74,7 +74,7 @@ Chaque fenêtre porte un jeton secret à usage unique, valable `dialogues.expira
 | `shhomes.home` | Utiliser `/home`. | `op` |
 | `shhomes.sethome` | Utiliser `/sethome`. | `op` |
 | `shhomes.delhome` | Utiliser `/delhome`. | `op` |
-| `shhomes.group.vip` | Limites du groupe « vip » (`groups.vip`) : nombre de homes et délai entre deux téléportations. | `op` |
+| `shhomes.group.vip` | Limites du groupe « vip » (`groups.vip`) : nombre de homes et délai avant de revenir au même home. | `op` |
 | `shhomes.group.vip+` | Limites du groupe « vip+ » (`groups.vip+`). | `op` |
 | `shhomes.group.vipelite` | Limites du groupe « vipelite » (`groups.vipelite`). | `op` |
 | `shhomes.admin` | Toutes les permissions d'administration (parent des suivantes). | `op` |
@@ -95,17 +95,17 @@ plugins/SHHomes/
 ├── <a href="src/main/resources/messages.yml">messages.yml</a>   messages et sous-section admin
 └── <a href="src/main/resources/config.yml">config.yml</a>
     ├── settings, groups, menus
-    ├── <a href="src/main/resources/config.yml#L58">arrivee</a>                   contrôle de l'arrivée (controle, sol-max)
-    ├── <a href="src/main/resources/config.yml#L90">dialogues</a>
-    │   ├── <a href="src/main/resources/config.yml#L91">actif</a>                 dialogues activés (false : saisie dans le chat)
-    │   ├── <a href="src/main/resources/config.yml#L94">min-protocol</a>          version de protocole minimale (771 = 1.21.6)
-    │   ├── <a href="src/main/resources/config.yml#L96">expiration</a>            validité d'une fenêtre, en secondes
-    │   ├── <a href="src/main/resources/config.yml#L97">boutons</a>               textes Valider / Annuler
-    │   ├── <a href="src/main/resources/config.yml#L100">nom</a>                   fenêtre du nom (titre, corps, champ, longueur-max)
-    │   ├── <a href="src/main/resources/config.yml#L108">id</a>                    fenêtre de l'ID
-    │   ├── <a href="src/main/resources/config.yml#L115">suppression</a>           confirmation de suppression (corps, corps-admin, oui, non)
-    │   ├── <a href="src/main/resources/config.yml#L128">erreurs</a>               erreurs affichées en rouge dans la fenêtre
-    │   └── <a href="src/main/resources/config.yml#L136">messages</a>              fenêtre expirée, erreur inattendue
+    ├── <a href="src/main/resources/config.yml#L59">arrivee</a>                   contrôle de l'arrivée (controle, sol-max)
+    ├── <a href="src/main/resources/config.yml#L91">dialogues</a>
+    │   ├── <a href="src/main/resources/config.yml#L92">actif</a>                 dialogues activés (false : saisie dans le chat)
+    │   ├── <a href="src/main/resources/config.yml#L95">min-protocol</a>          version de protocole minimale (771 = 1.21.6)
+    │   ├── <a href="src/main/resources/config.yml#L97">expiration</a>            validité d'une fenêtre, en secondes
+    │   ├── <a href="src/main/resources/config.yml#L98">boutons</a>               textes Valider / Annuler
+    │   ├── <a href="src/main/resources/config.yml#L101">nom</a>                   fenêtre du nom (titre, corps, champ, longueur-max)
+    │   ├── <a href="src/main/resources/config.yml#L109">id</a>                    fenêtre de l'ID
+    │   ├── <a href="src/main/resources/config.yml#L116">suppression</a>           confirmation de suppression (corps, corps-admin, oui, non)
+    │   ├── <a href="src/main/resources/config.yml#L129">erreurs</a>               erreurs affichées en rouge dans la fenêtre
+    │   └── <a href="src/main/resources/config.yml#L137">messages</a>              fenêtre expirée, erreur inattendue
 </pre>
 
 Au démarrage et à `/shhomes reload`, les options nouvelles du jar sont ajoutées seules à ces deux fichiers, avec leurs commentaires ; une ligne déjà présente n'est jamais changée. Les groupes (`groups`) sont ceux du serveur : ceux du jar n'y sont pas ajoutés.
