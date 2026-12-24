@@ -1,70 +1,33 @@
 package org.Cry_Legende.sHHomes;
 
-import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import org.Cry_Legende.socle.NomsJeu;
-import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 
+import java.util.logging.Logger;
+
 /**
- * Sons de la charte SkyHand. Chaque son se règle dans la section « sons » de la config : son (nom Bukkit ou clé du jeu),
- * volume et pitch. Un son vide ou « none » ne joue rien. La config est relue à chaque son : un rechargement suffit.
+ * Sons de la charte SkyHand, réglés dans la section « sons » de la config : son (nom Bukkit ou clé du jeu), volume et pitch, ou
+ * le nom seul. Un son vide ou « none » ne joue rien.
  */
 final class Sons {
-
-    private static final Map<String, Sound> CONNUS = new ConcurrentHashMap<>();
-    private static final Set<String> SIGNALES = ConcurrentHashMap.newKeySet();
 
     private Sons() {
     }
 
     /** Joue au seul joueur le son « sons.<cle> » de la config. */
-    static void joue(Player joueur, ConfigurationSection config, String cle) {
-        if (joueur == null || !joueur.isOnline() || config == null) {
-            return;
-        }
+    static void joue(Player joueur, ConfigurationSection config, String cle, Logger log) {
         String chemin = "sons." + cle;
-        String nom;
-        float volume = 1f;
-        float pitch = 1f;
-        if (config.isString(chemin)) {
-            // ancien format : le nom du son seul
-            nom = config.getString(chemin);
-        } else {
-            nom = config.getString(chemin + ".son");
-            if (config.contains(chemin + ".volume")) {
-                volume = (float) config.getDouble(chemin + ".volume");
-            }
-            if (config.contains(chemin + ".pitch")) {
-                pitch = (float) config.getDouble(chemin + ".pitch");
-            }
-        }
-        if (nom == null || nom.isBlank() || nom.trim().equalsIgnoreCase("none")) {
+        boolean nomSeul = config.isString(chemin);
+        String nom = config.getString(nomSeul ? chemin : chemin + ".son");
+        if (nom == null || nom.isBlank() || nom.strip().equalsIgnoreCase("none")) {
             return;
         }
-        Sound son = trouve(nom.trim());
-        if (son == null) {
-            if (SIGNALES.add(nom)) {
-                Bukkit.getLogger().warning("[SHHomes] Son inconnu dans la config (" + chemin + ") : " + nom);
-            }
-            return;
-        }
-        joueur.playSound(joueur.getLocation(), son, volume, pitch);
-    }
-
-    /** Nom Bukkit (ENTITY_PLAYER_LEVELUP) ou clé du jeu (minecraft:entity.player.levelup). */
-    static Sound trouve(String brut) {
-        Sound connu = CONNUS.get(brut);
-        if (connu != null) {
-            return connu;
-        }
-        Sound son = NomsJeu.son(brut, null, null);
+        Sound son = NomsJeu.son(nom, log, "config.yml, " + chemin);
         if (son != null) {
-            CONNUS.put(brut, son);
+            joueur.playSound(joueur.getLocation(), son, nomSeul ? 1f : (float) config.getDouble(chemin + ".volume", 1),
+                nomSeul ? 1f : (float) config.getDouble(chemin + ".pitch", 1));
         }
-        return son;
     }
 }

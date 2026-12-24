@@ -2,6 +2,8 @@ package org.Cry_Legende.sHHomes.menu;
 
 import org.Cry_Legende.sHHomes.Home;
 import org.Cry_Legende.sHHomes.SHHomes;
+import org.Cry_Legende.socle.Couleurs;
+import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -64,7 +66,7 @@ public abstract class Menu implements InventoryHolder {
     }
 
     public void open() {
-        inventory = Bukkit.createInventory(this, config().getInt("size", 6) * 9, SHHomes.color(title()));
+        inventory = Bukkit.createInventory(this, Math.clamp(config().getInt("size", 6), 1, 6) * 9, Couleurs.codes(title()));
         ConfigurationSection items = config().getConfigurationSection("items");
         if (items != null) {
             for (String id : items.getKeys(false)) {
@@ -72,7 +74,7 @@ public abstract class Menu implements InventoryHolder {
                 if (id.equals("filler") || dynamic().contains(id) || it == null || it.getString("slots") == null) {
                     continue;
                 }
-                ItemStack stack = item(it.getString("material"), it.getString("name"), it.getStringList("lore"), 1);
+                ItemStack stack = item("items." + id, it.getString("name"), it.getStringList("lore"), 1);
                 for (int slot : slots(it.getString("slots"))) {
                     set(slot, stack, button(id));
                 }
@@ -80,7 +82,7 @@ public abstract class Menu implements InventoryHolder {
         }
         fill();
         ConfigurationSection f = items == null ? null : items.getConfigurationSection("filler");
-        ItemStack filler = f == null ? null : item(f.getString("material"), f.getString("name"), f.getStringList("lore"), 1);
+        ItemStack filler = f == null ? null : item("items.filler", f.getString("name"), f.getStringList("lore"), 1);
         if (filler != null) {
             for (int i = 0; i < inventory.getSize(); i++) {
                 if (inventory.getItem(i) == null) {
@@ -151,9 +153,14 @@ public abstract class Menu implements InventoryHolder {
         return out;
     }
 
+    /** Objet d'un élément du menu, sa matière lue dans la config ; null, et un avertissement, si elle n'existe pas. */
+    protected ItemStack item(String element, String name, List<String> lore, int amount) {
+        return item(NomsJeu.materiau(config().getString(element + ".material"), plugin.getLogger(),
+            "config.yml, menus." + key + "." + element + ".material"), name, lore, amount);
+    }
+
     @SuppressWarnings("deprecation")
-    protected static ItemStack item(String material, String name, List<String> lore, int amount) {
-        Material type = material == null ? null : Material.matchMaterial(material);
+    protected static ItemStack item(Material type, String name, List<String> lore, int amount) {
         if (type == null || !type.isItem() || type.isAir()) {
             return null;
         }
@@ -161,10 +168,10 @@ public abstract class Menu implements InventoryHolder {
         ItemMeta meta = stack.getItemMeta();
         if (meta != null) {
             if (name != null && !name.isEmpty()) {
-                meta.setDisplayName(SHHomes.color(name));
+                meta.setDisplayName(Couleurs.codes(name));
             }
             if (lore != null && !lore.isEmpty()) {
-                meta.setLore(lore.stream().map(SHHomes::color).toList());
+                meta.setLore(lore.stream().map(Couleurs::codes).toList());
             }
             stack.setItemMeta(meta);
         }
@@ -183,8 +190,8 @@ public abstract class Menu implements InventoryHolder {
     }
 
     protected ItemStack homeItem(Home home, List<String> lore, int amount) {
-        ItemStack stack = item(home.getMaterial(), home.getDisplayName(), lore, amount);
-        return stack != null ? stack : item("RED_BED", home.getDisplayName(), lore, amount);
+        ItemStack stack = item(NomsJeu.materiau(home.getMaterial(), null, null), home.getDisplayName(), lore, amount);
+        return stack != null ? stack : item(Material.RED_BED, home.getDisplayName(), lore, amount);
     }
 
     /**
@@ -192,10 +199,10 @@ public abstract class Menu implements InventoryHolder {
      */
     protected void emptyOrLocked(int slot, int index, int max, Consumer<InventoryClickEvent> onEmpty) {
         if (index < max) {
-            set(slot, item(config().getString("items.homes.empty.material", "WHITE_BED"), config().getString("items.homes.empty.name"),
+            set(slot, item("items.homes.empty", config().getString("items.homes.empty.name"),
                 config().getStringList("items.homes.empty.lore"), index + 1), onEmpty);
         } else {
-            set(slot, item(config().getString("items.homes.locked.material", "BARRIER"), config().getString("items.homes.locked.name"),
+            set(slot, item("items.homes.locked", config().getString("items.homes.locked.name"),
                 config().getStringList("items.homes.locked.lore"), 1), null);
         }
     }
@@ -349,14 +356,14 @@ public abstract class Menu implements InventoryHolder {
             List<String> materials = config().getStringList("items.selectable.materials");
             List<String> lore = config().getStringList("items.selectable.lore");
             for (int i = 0; i < slots.size() && i < materials.size(); i++) {
-                String material = materials.get(i);
+                Material material = NomsJeu.materiau(materials.get(i), plugin.getLogger(), "config.yml, menus.materialSelection.items.selectable.materials");
                 set(slots.get(i), item(material, null, lore, 1), e -> {
                     if (!plugin.store().get(viewer.getUniqueId()).contains(home)) {
                         viewer.closeInventory();
                         return;
                     }
                     validation();
-                    home.setMaterial(material.toUpperCase());
+                    home.setMaterial(material.name());
                     plugin.store().save(viewer.getUniqueId());
                     plugin.send(viewer, "materialChanged", "%home%", home.getDisplayName(), "%id%", home.getId());
                     viewer.closeInventory();

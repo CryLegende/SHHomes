@@ -24,7 +24,7 @@ final class Commands implements TabExecutor {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof Player player)) {
-            sender.sendMessage(SHHomes.color(plugin.text("playerOnly", "Commande réservée aux joueurs.")));
+            plugin.send(sender, "playerOnly");
             return true;
         }
         switch (command.getName()) {

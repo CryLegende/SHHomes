@@ -8,18 +8,18 @@ import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.Cry_Legende.sHHomes.menu.Menu;
+import org.Cry_Legende.socle.Couleurs;
 import org.Cry_Legende.socle.DialogBlindness;
 import org.Cry_Legende.socle.FichierConfig;
 import org.Cry_Legende.socle.NomsJeu;
 import org.Cry_Legende.socle.Socle;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
@@ -55,10 +55,6 @@ public final class SHHomes extends JavaPlugin implements Listener {
     /** /home <id> forcer : venir à un home dont l'arrivée est refusée. */
     static final String FORCE = "forcer";
 
-    private static final Material[] BEDS = {Material.RED_BED, Material.ORANGE_BED, Material.YELLOW_BED, Material.LIME_BED,
-        Material.GREEN_BED, Material.CYAN_BED, Material.LIGHT_BLUE_BED, Material.BLUE_BED, Material.PURPLE_BED,
-        Material.MAGENTA_BED, Material.PINK_BED, Material.BROWN_BED, Material.BLACK_BED};
-
     /**
      * Saisie en attente dans le chat : nouveau nom ou nouvel ID d'un home.
      */
@@ -81,16 +77,13 @@ public final class SHHomes extends JavaPlugin implements Listener {
     private final Set<UUID> leaving = ConcurrentHashMap.newKeySet();
     // Home cliqué dans le menu, le temps que s'exécute la commande /home que ce clic fait taper
     private final Map<UUID, Home> picked = new ConcurrentHashMap<>();
-    // null sur un serveur sans dialogues (avant 1.21.6) : tout passe alors par le chat
     private Dialogs dialogs;
-    // Aveugle le joueur tant qu'un dialogue est affiché ; null sur un serveur sans dialogues
+    // Aveugle le joueur tant qu'un dialogue est affiché
     private DialogBlindness blindness;
 
     @Override
     public void onEnable() {
         Socle.demarrer(this);
-        saveDefaultConfig();
-        saveMessagesIfAbsent();
         try {
             applyFiles(readFiles());
         } catch (ConfigException e) {
@@ -109,8 +102,10 @@ public final class SHHomes extends JavaPlugin implements Listener {
         AdminCommand admin = new AdminCommand(this);
         getCommand("shhomes").setExecutor(admin);
         getCommand("shhomes").setTabCompleter(admin);
+        blindness = new DialogBlindness(this, getConfig().getBoolean("aveugler-pendant-dialogues", true));
+        dialogs = new Dialogs(this, blindness);
         getServer().getPluginManager().registerEvents(this, this);
-        enableDialogs();
+        getServer().getPluginManager().registerEvents(dialogs, this);
     }
 
     @Override
@@ -187,36 +182,6 @@ public final class SHHomes extends JavaPlugin implements Listener {
                 : YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
         } catch (IOException e) {
             return new YamlConfiguration();
-        }
-    }
-
-    /**
-     * Premier démarrage avec ce fichier : messages.yml est créé à partir de la section messages de config.yml
-     * (textes déjà en place, sous-section admin comprise), complétée par les textes du jar. La section de config.yml
-     * n'est plus lue ensuite.
-     */
-    private void saveMessagesIfAbsent() {
-        File file = new File(getDataFolder(), "messages.yml");
-        if (file.exists()) {
-            return;
-        }
-        saveResource("messages.yml", false);
-        ConfigurationSection old = YamlConfiguration.loadConfiguration(new File(getDataFolder(), "config.yml"))
-            .getConfigurationSection("messages");
-        if (old == null) {
-            return;
-        }
-        YamlConfiguration created = YamlConfiguration.loadConfiguration(file);
-        for (String path : old.getKeys(true)) {
-            if (old.isString(path)) {
-                created.set(path, old.getString(path));
-            }
-        }
-        try {
-            created.save(file);
-            getLogger().info("Messages repris de config.yml dans messages.yml (la section messages de config.yml ne sert plus).");
-        } catch (IOException e) {
-            getLogger().warning("messages.yml non écrit : " + e.getMessage());
         }
     }
 
@@ -342,9 +307,14 @@ public final class SHHomes extends JavaPlugin implements Listener {
         return true;
     }
 
+    /** Toujours là, sans s'être déconnecté depuis. */
+    private static boolean here(Player player) {
+        return Bukkit.getPlayer(player.getUniqueId()) == player;
+    }
+
     private void checkArrival(Player player, Home home, Location location) {
         leaving.remove(player.getUniqueId());
-        if (!player.isOnline()) {
+        if (!here(player)) {
             return;
         }
         Arrival arrival = Arrival.at(location, getConfig().getInt("arrivee.sol-max"));
@@ -367,7 +337,7 @@ public final class SHHomes extends JavaPlugin implements Listener {
         // « COMMAND » : une téléportation demandée par le joueur, que le mode combat refuse
         player.teleportAsync(location, PlayerTeleportEvent.TeleportCause.COMMAND).whenComplete((done, error) -> {
             leaving.remove(player.getUniqueId());
-            if (!Boolean.TRUE.equals(done) || !player.isOnline()) {
+            if (!Boolean.TRUE.equals(done) || !here(player)) {
                 return;
             }
             if (flying && player.getAllowFlight()) {
@@ -430,7 +400,7 @@ public final class SHHomes extends JavaPlugin implements Listener {
     }
 
     public void startEdit(Player player, Edit type, Home home) {
-        if (dialogs != null && dialogs.supported(player)) {
+        if (dialogs.supported(player)) {
             player.closeInventory();
             if (editDialog(player, type, home, null, null)) {
                 return;
@@ -449,18 +419,6 @@ public final class SHHomes extends JavaPlugin implements Listener {
     }
 
     // ---- Dialogues natifs (clients 1.21.6 et plus) ----
-
-    private void enableDialogs() {
-        try {
-            Class.forName("io.papermc.paper.event.player.PlayerCustomClickEvent");
-            blindness = new DialogBlindness(this, getConfig().getBoolean("aveugler-pendant-dialogues", true));
-            dialogs = new Dialogs(this, blindness);
-            getServer().getPluginManager().registerEvents(dialogs, this);
-        } catch (ClassNotFoundException | LinkageError e) {
-            dialogs = null;
-            getLogger().info("Dialogues indisponibles sur ce serveur : saisie dans le chat.");
-        }
-    }
 
     /**
      * Texte de la section dialogues. Aucune valeur par défaut explicite ici : une clé absente du config.yml du serveur
@@ -544,7 +502,7 @@ public final class SHHomes extends JavaPlugin implements Listener {
      * @return false si le dialogue n'est pas utilisable : l'appelant ouvre alors le menu classique
      */
     public boolean askDelete(Player viewer, Player owner, Home home, boolean admin, Runnable gui) {
-        if (dialogs == null || !dialogs.supported(viewer)) {
+        if (!dialogs.supported(viewer)) {
             return false;
         }
         viewer.closeInventory();
@@ -595,12 +553,7 @@ public final class SHHomes extends JavaPlugin implements Listener {
 
     // ---- Messages et sons ----
 
-    @SuppressWarnings("deprecation")
-    public static String color(String text) {
-        return text == null ? "" : ChatColor.translateAlternateColorCodes('&', text);
-    }
-
-    /** Objets parmi lesquels l'icône d'un nouveau home est tirée (settings.newHomeMaterials), les lits par défaut. */
+    /** Objets parmi lesquels l'icône d'un nouveau home est tirée (settings.newHomeMaterials), les lits de couleur si la liste est vide. */
     private List<Material> newHomeMaterials() {
         List<Material> out = new ArrayList<>();
         for (String name : getConfig().getStringList("settings.newHomeMaterials")) {
@@ -609,7 +562,12 @@ public final class SHHomes extends JavaPlugin implements Listener {
                 out.add(m);
             }
         }
-        return out.isEmpty() ? List.of(BEDS) : out;
+        if (out.isEmpty()) {
+            out.addAll(Tag.BEDS.getValues());
+            // le lit blanc montre un emplacement libre
+            out.remove(Material.WHITE_BED);
+        }
+        return out;
     }
 
     /** Texte de messages.yml (celui du jar s'il manque), sans couleurs ni remplacement ; {@code def} s'il n'existe nulle part. */
@@ -626,7 +584,7 @@ public final class SHHomes extends JavaPlugin implements Listener {
         for (int i = 0; i + 1 < replacements.length; i += 2) {
             message = message.replace(replacements[i], replacements[i + 1]);
         }
-        target.sendMessage(color(message));
+        target.sendMessage(Couleurs.composant(message));
     }
 
     /** Message dont %venir% devient le bouton arrivalForce, qui lance {@code command}. */
@@ -635,18 +593,17 @@ public final class SHHomes extends JavaPlugin implements Listener {
         if (message == null || message.isEmpty()) {
             return;
         }
-        LegacyComponentSerializer legacy = LegacyComponentSerializer.legacySection();
-        Component button = legacy.deserialize(color(text("arrivalForce", "")))
+        Component button = Couleurs.composant(text("arrivalForce", ""))
             .clickEvent(ClickEvent.runCommand(command))
-            .hoverEvent(HoverEvent.showText(legacy.deserialize(color(text("arrivalForceHover", "")))));
-        player.sendMessage(legacy.deserialize(color(message)).replaceText(b -> b.matchLiteral("%venir%").replacement(button)));
+            .hoverEvent(HoverEvent.showText(Couleurs.composant(text("arrivalForceHover", ""))));
+        player.sendMessage(Couleurs.composant(message).replaceText(b -> b.matchLiteral("%venir%").replacement(button)));
     }
 
     /**
      * Joue au joueur un son de la charte (section « sons » de config.yml).
      */
     public void son(Player player, String cle) {
-        Sons.joue(player, getConfig(), cle);
+        Sons.joue(player, getConfig(), cle, getLogger());
     }
 
     // ---- Événements ----
@@ -677,7 +634,7 @@ public final class SHHomes extends JavaPlugin implements Listener {
 
     private void applyEdit(Player player, PendingEdit edit, String message) {
         // parti entre le message et ce tick : store().get() rechargerait ses homes sans jamais les décharger
-        if (!player.isOnline()) {
+        if (!here(player)) {
             return;
         }
         Home home = edit.home();
