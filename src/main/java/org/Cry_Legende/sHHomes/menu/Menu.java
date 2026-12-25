@@ -4,6 +4,7 @@ import org.Cry_Legende.sHHomes.Home;
 import org.Cry_Legende.sHHomes.SHHomes;
 import org.Cry_Legende.socle.Couleurs;
 import org.Cry_Legende.socle.NomsJeu;
+import org.Cry_Legende.socle.Voile;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -230,7 +231,9 @@ public abstract class Menu implements InventoryHolder {
                 if (i < homes.size()) {
                     Home home = homes.get(i);
                     List<String> lore = replace(config().getStringList("items.homes.set.lore"), "%name%", home.getDisplayName(), "%id%", home.getId());
-                    set(slot, homeItem(home, lore, i + 1), e -> {
+                    // délai entre deux voyages : le lit est voilé et se découvre jusqu'au moment où il resserve
+                    ItemStack icon = Voile.delai(viewer, homeItem(home, lore, i + 1), "home_" + i, (plugin.wait(viewer, home) + 49L) / 50L);
+                    set(slot, icon, e -> {
                         if (e.getClick() == ClickType.LEFT) {
                             viewer.closeInventory();
                             plugin.teleportFromMenu(viewer, home);

@@ -20,6 +20,8 @@ Un joueur place des homes sur son île avec `/sethome` et s'y téléporte avec `
 
 Utilisé sur : **Opale**.
 
+Pendant l'attente entre deux voyages, le lit d'un home est voilé de blanc et se découvre jusqu'au moment où il resserve.
+
 ### Arrivée contrôlée
 
 Avant de partir à un home (commande ou menu), les chunks d'arrivée sont chargés sans bloquer le serveur et la position est contrôlée. Le départ est refusé, avec sa raison, quand :

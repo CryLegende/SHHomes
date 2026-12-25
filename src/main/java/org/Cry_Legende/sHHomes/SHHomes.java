@@ -284,8 +284,8 @@ public final class SHHomes extends JavaPlugin implements Listener {
             send(player, "notValidHome");
             return false;
         }
-        long wait = home.getLastUse() + cooldown(player) * 1000L - System.currentTimeMillis();
-        if (home.getLastUse() != 0L && wait > 0) {
+        long wait = wait(player, home);
+        if (wait > 0) {
             // la dernière seconde compte pour une : jamais « encore 0 secondes »
             send(player, "needToWait", "%time%", String.valueOf((wait + 999L) / 1000L));
             return false;
@@ -300,6 +300,11 @@ public final class SHHomes extends JavaPlugin implements Listener {
             Arrival.load(location).thenRun(() -> Bukkit.getScheduler().runTask(this, () -> checkArrival(player, home, location)));
         }
         return true;
+    }
+
+    /** Temps, en ms, avant que ce home resserve à ce joueur ; 0 ou moins : tout de suite. */
+    public long wait(Player player, Home home) {
+        return home.getLastUse() == 0L ? 0L : home.getLastUse() + cooldown(player) * 1000L - System.currentTimeMillis();
     }
 
     /** Toujours là, sans s'être déconnecté depuis. */
